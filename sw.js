@@ -1,3 +1,5 @@
+// Root-scoped Service Worker for offline PWA caching on GitHub Pages.
+// Kept at repository root so its scope covers index.html without custom HTTP headers.
 const CACHE_NAME = 'jarocho-pos-v4.2';
 const ASSETS = [
   './',
@@ -8,6 +10,7 @@ const ASSETS = [
   'https://unpkg.com/dexie@3.2.4/dist/dexie.js'
 ];
 
+// Pre-cache core application shell and external dependencies during install
 self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(CACHE_NAME).then(cache => cache.addAll(ASSETS))
@@ -15,10 +18,16 @@ self.addEventListener('install', event => {
   self.skipWaiting();
 });
 
+// Remove outdated cache versions and claim active clients on activation
 self.addEventListener('activate', event => {
-  event.waitUntil(self.clients.claim());
+  event.waitUntil(
+    caches.keys().then(keys =>
+      Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))
+    ).then(() => self.clients.claim())
+  );
 });
 
+// Cache-first fetch strategy with network fallback for offline POS resilience
 self.addEventListener('fetch', event => {
   event.respondWith(
     caches.match(event.request).then(response => {

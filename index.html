@@ -29,7 +29,7 @@
 </head>
 <body class="bg-brand-dark text-brand-text flex flex-col h-screen overflow-hidden font-sans">
 
-  <!-- [UI: HEADER] -->
+  <!-- Top navigation header and device configuration trigger -->
   <header class="bg-brand-card px-3 py-2 border-b border-slate-700 flex justify-between items-center shrink-0">
     <div class="flex items-center gap-2" onclick="configurarDispositivo()">
       <img src="./icon.png" alt="Logo" onerror="this.style.display='none'" class="w-8 h-8 rounded-lg object-cover border border-brand-accent">
@@ -45,10 +45,10 @@
     </div>
   </header>
 
-  <!-- [UI: VISTA MESAS Y ORDEN] -->
+  <!-- Main POS view: dining room floor map and active table order -->
   <main id="vista-comanda" class="flex-1 flex flex-col overflow-hidden">
 
-    <!-- [SUBVISTA: MAPA 2D SALON] -->
+    <!-- Subview: 2D dining room and takeout floor map -->
     <section id="subvista-mapa-salon" class="flex-1 flex flex-col p-3 overflow-hidden">
       <div class="flex justify-between items-center mb-2 shrink-0 px-1">
         <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Plano del Salón</span>
@@ -82,7 +82,7 @@
       </div>
     </section>
 
-    <!-- [SUBVISTA: ORDEN 50/50] -->
+    <!-- Subview: split table order catalog and cart -->
     <section id="subvista-orden-mesa" class="flex-1 flex flex-col overflow-hidden hidden">
       <div class="h-1/2 flex flex-col p-2.5 overflow-y-auto border-b-2 border-slate-700 bg-brand-dark">
         <div class="bg-brand-card p-2 rounded-xl border border-slate-700 flex justify-between items-center mb-2 shrink-0">
@@ -130,7 +130,7 @@
     </section>
   </main>
 
-  <!-- [UI: VISTA CIERRE HOY] -->
+  <!-- Daily closeout view: local/synced orders and operational summary metrics -->
   <main id="vista-corte" class="flex-1 flex flex-col p-3 overflow-y-auto hidden">
     <div class="flex justify-between items-center bg-brand-card p-2.5 rounded-xl border border-slate-700 mb-3 shrink-0">
       <div>
@@ -183,7 +183,7 @@
     </div>
   </main>
 
-  <!-- [UI: VISTA ANALITICA CONECTADA AL SERVIDOR] -->
+  <!-- Analytics dashboard view fed by Databricks Gold JSON via Cloudflare -->
   <main id="vista-analitica" class="flex-1 flex flex-col p-3 overflow-y-auto hidden space-y-3">
     <div class="bg-brand-card p-3 rounded-xl border border-slate-700 flex justify-between items-center shrink-0">
       <div>
@@ -203,7 +203,7 @@
 
     <div id="contenido-analitica-oro" class="space-y-3 hidden pb-6">
 
-      <!-- 1. BUSCADOR POR DÍA, SEMANA, MES O AÑO -->
+      <!-- 1. Period lookup (Day, Week, Month, Year) -->
       <div class="bg-brand-card p-3 rounded-xl border border-slate-700 space-y-2.5">
         <span class="text-[11px] font-black uppercase text-brand-accent block">1. Consultar Resumen por Fecha / Periodo</span>
         <div class="grid grid-cols-2 gap-2">
@@ -236,7 +236,7 @@
         </div>
       </div>
 
-      <!-- 2. NUEVA GRÁFICA: PROMEDIO DE VENTAS DIARIAS POR DÍA DE LA SEMANA (LUNES A DOMINGO) -->
+      <!-- 2. Average daily sales by weekday (Monday to Sunday) -->
       <div class="bg-brand-card p-3 rounded-xl border border-slate-700 space-y-2">
         <span class="text-[11px] font-black uppercase text-brand-accent block">2. Promedio de Venta por Día de la Semana</span>
         <div class="relative w-full h-48">
@@ -244,7 +244,7 @@
         </div>
       </div>
 
-      <!-- 3. NUEVA GRÁFICA: DISTRIBUCIÓN HORARIA DE COMENSALES POR DÍA DE SEMANA -->
+      <!-- 3. Hourly diner distribution by weekday -->
       <div class="bg-brand-card p-3 rounded-xl border border-slate-700 space-y-2">
         <div class="flex justify-between items-center gap-2">
           <span class="text-[11px] font-black uppercase text-brand-accent">3. Comensales por Hora del Día</span>
@@ -255,7 +255,7 @@
         </div>
       </div>
 
-      <!-- 4. GRÁFICA HISTÓRICA SEMANAL / MENSUAL -->
+      <!-- 4. Weekly and monthly historical revenue trend -->
       <div class="bg-brand-card p-3 rounded-xl border border-slate-700 space-y-2">
         <div class="flex justify-between items-center">
           <span class="text-[11px] font-black uppercase text-brand-accent">4. Evolución Semanal y Mensual</span>
@@ -269,7 +269,7 @@
         </div>
       </div>
 
-      <!-- 5. GRÁFICA PRODUCTOS MÁS VENDIDOS -->
+      <!-- 5. Top-selling products by unit volume -->
       <div class="bg-brand-card p-3 rounded-xl border border-slate-700 space-y-2">
         <span class="text-[11px] font-black uppercase text-brand-accent block">5. Productos Más Vendidos (Unidades)</span>
         <div class="relative w-full h-48">
@@ -277,7 +277,7 @@
         </div>
       </div>
 
-      <!-- 6. ESTRATEGIAS Y PROMOCIONES SUGERIDAS -->
+      <!-- 6. Business strategies and suggested promotions -->
       <div class="bg-brand-card p-3 rounded-xl border border-slate-700 space-y-2">
         <span class="text-[11px] font-black uppercase text-brand-accent block">6. Estrategia: Horas Valle y Paquetes</span>
         <div id="lista-estrategias-oro" class="space-y-1.5 text-xs"></div>
@@ -286,7 +286,7 @@
     </div>
   </main>
 
-  <!-- [MODAL: CARNITAS POR KILO] -->
+  <!-- Modal: weighable carnitas by kilogram calculator -->
   <div id="modal-kilo" class="fixed inset-0 bg-black/80 hidden items-center justify-center p-4 z-50">
     <div class="bg-brand-card border border-slate-700 rounded-2xl w-full max-w-xs sm:max-w-sm p-4 space-y-3.5 overflow-hidden">
       <div class="flex justify-between items-center border-b border-slate-700 pb-2">
@@ -333,7 +333,7 @@
     </div>
   </div>
 
-  <!-- [MODAL: CALCULADORA DE COBRO] -->
+  <!-- Modal: checkout and change calculator -->
   <div id="modal-cobro" class="fixed inset-0 bg-black/80 hidden items-center justify-center p-4 z-50">
     <div class="bg-brand-card border border-slate-700 rounded-2xl w-full max-w-sm p-4 space-y-4">
       <div class="flex justify-between items-center border-b border-slate-700 pb-2">
@@ -376,7 +376,7 @@
     </div>
   </div>
 
-  <!-- [MODAL: DETALLE DE ORDEN] -->
+  <!-- Modal: closed order itemized detail -->
   <div id="modal-detalle-orden" class="fixed inset-0 bg-black/80 hidden items-center justify-center p-4 z-50" onclick="cerrarModalDetalleOrden()">
     <div class="bg-brand-card border border-slate-700 rounded-2xl w-full max-w-sm p-4 space-y-3 shadow-2xl" onclick="event.stopPropagation()">
       <div class="flex justify-between items-start border-b border-slate-700 pb-2.5">
@@ -428,7 +428,7 @@
   <script>
     const PRECIO_KILO_CARNITAS = 340;
 
-    // [CORE: NAVEGACION ANDROID BACK BUTTON]
+    // Android hardware back-button navigation lock for modals and subviews
     function inicializarControlBotonAtrasAndroid() {
       window.history.replaceState({ root: true }, "", window.location.href);
       window.history.pushState({ lock: true }, "", window.location.href);
@@ -454,7 +454,7 @@
       });
     }
 
-    // [CORE: TIEMPO CDMX]
+    // Mexico City (CDMX) timezone formatter for consistent operational dates
     function obtenerTiempoCDMX(dateObj = new Date()) {
       const fmt = new Intl.DateTimeFormat('en-CA', {
         timeZone: 'America/Mexico_City',
@@ -473,7 +473,7 @@
       };
     }
 
-    // [CORE: IDENTIDAD Y CONFIGURACION]
+    // Device identity and Cloudflare Worker sync endpoint configuration
     function obtenerMetadataDispositivo() {
       let deviceId = localStorage.getItem("jarocho_device_id");
       let deviceAlias = localStorage.getItem("jarocho_device_alias");
@@ -506,7 +506,7 @@
       obtenerMetadataDispositivo();
     }
 
-    // [CORE: ALMACENAMIENTO INDEXEDDB]
+    // Offline-first IndexedDB storage via Dexie.js
     const db = new Dexie("ElJarochoDB_v4");
     db.version(1).stores({
       mesas_activas: "mesa_id",
@@ -537,6 +537,7 @@
     let estadoMesas = {};
     let fechaOperativaActiva = obtenerTiempoCDMX().fecha_operativa;
 
+    // Purges closed orders from prior operational days upon midnight CDMX rollover
     async function verificarCambioDeDiaAutomatico() {
       const hoyCDMX = obtenerTiempoCDMX().fecha_operativa;
       fechaOperativaActiva = hoyCDMX;
@@ -568,7 +569,7 @@
       renderizarTodo();
     }
 
-    // [CORE: LOGICA SALON Y ORDENES]
+    // Floor map rendering, catalog management, and active order state
     function calcularTotalMesa(nombreMesa) {
       const items = estadoMesas[nombreMesa]?.items || {};
       return Object.values(items).reduce((acc, i) => acc + (i.cantidad * i.precio_unitario), 0);
@@ -643,7 +644,7 @@
       });
     }
 
-    // [CORE: MODAL KILOS]
+    // Weighable carnitas modal helpers (kilograms <-> MXN conversion)
     function abrirModalKilo() {
       setearKilosModal(1);
       document.getElementById("modal-kilo").classList.replace("hidden", "flex");
@@ -769,7 +770,7 @@
       document.getElementById("label-total").innerText = `$${calcularTotalMesa(mesaActual).toFixed(2)}`;
     }
 
-    // [CORE: COBRO Y REGISTRO]
+    // Checkout calculation and local order persistence
     function abrirModalCobro() {
       const total = calcularTotalMesa(mesaActual);
       if (total <= 0) { alert(`No hay productos en ${mesaActual}.`); return; }
@@ -849,7 +850,7 @@
       irAMapaMesas();
     }
 
-    // [CORE: CIERRE HOY, DETALLE Y SINCRONIZACION]
+    // Daily closeout table, cancellations, and Cloudflare JSON batch sync
     async function mostrarDetalleOrden(ordenId) {
       const o = await db.ordenes.get(ordenId);
       if (!o) return;
@@ -955,6 +956,7 @@
       document.getElementById("metric-personas-atendidas").innerText = `${totalComensales}`;
     }
 
+    // Builds the nested closeout JSON payload ingested by Databricks Auto Loader
     async function construirPayloadCierre(ordenesAEnviar, cancelacionesAEnviar) {
       const deviceMeta = obtenerMetadataDispositivo();
       const t = obtenerTiempoCDMX();
@@ -1017,11 +1019,11 @@
         if (cancelaciones.length > 0) {
           await db.cancelaciones_pendientes.clear();
         }
-        alert(`✅ Envío exitoso al Servidor (${pendientes.length} órdenes, ${cancelaciones.length} bajas).`);
+        alert(`Envío exitoso al Servidor (${pendientes.length} órdenes, ${cancelaciones.length} bajas).`);
         cargarCorteDelDia();
       } catch (err) {
         descargarBlobJSON(payload, `respaldo_${payload.batch_id}.json`);
-        alert(`⚠️ Falló conexión (${err.message}). Se descargó copia de respaldo y los registros permanecen en Local.`);
+        alert(`Falló conexión (${err.message}). Se descargó copia de respaldo y los registros permanecen en Local.`);
       } finally {
         btn.innerText = "☁️ Enviar Cierre al Servidor";
         btn.disabled = false;
@@ -1037,7 +1039,7 @@
       a.click();
     }
 
-    // [CORE: ANALITICA Y GRAFICAS DESDE EL SERVIDOR]
+    // Databricks Gold analytics fetching and Chart.js visualizations
     let datosOroCache = null;
     let chartDiaSemanaInstance = null;
     let chartHorarioInstance = null;
@@ -1072,7 +1074,7 @@
         renderizarGraficaProductos();
         renderizarEstrategiasNegocio();
       } catch (err) {
-        alert(`⚠️ No se pudo cargar la analítica: ${err.message}`);
+        alert(`No se pudo cargar la analítica: ${err.message}`);
       } finally {
         btn.innerText = "🔄 Cargar del Servidor";
         btn.disabled = false;
@@ -1278,6 +1280,7 @@
       });
     }
 
+    // Renders off-peak hour and party-size beverage strategies from Gold tables
     function renderizarEstrategiasNegocio() {
       const contenedor = document.getElementById("lista-estrategias-oro");
       contenedor.innerHTML = "";
@@ -1310,6 +1313,7 @@
       }
     }
 
+    // Switches between POS floor map, daily closeout, and Gold analytics tabs
     function cambiarVista(vista) {
       ["comanda", "corte", "analitica"].forEach(v => {
         document.getElementById(`vista-${v}`).classList.toggle("hidden", v !== vista);
