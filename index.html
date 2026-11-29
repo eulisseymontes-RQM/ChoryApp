@@ -4,9 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Carnitas El Jarocho - POS</title>
-  <link rel="manifest" href="./manifest.json">
+  <link rel="manifest" href="./pwa/manifest.json">
   <meta name="theme-color" content="#F59E0B">
-  <link rel="apple-touch-icon" href="./icon.png">
+  <link rel="apple-touch-icon" href="./pwa/icon.png">
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/dexie@3.2.4/dist/dexie.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -32,7 +32,7 @@
   <!-- Top navigation header and device configuration trigger -->
   <header class="bg-brand-card px-3 py-2 border-b border-slate-700 flex justify-between items-center shrink-0">
     <div class="flex items-center gap-2" onclick="configurarDispositivo()">
-      <img src="./icon.png" alt="Logo" onerror="this.style.display='none'" class="w-8 h-8 rounded-lg object-cover border border-brand-accent">
+      <img src="./pwa/icon.png" alt="Logo" onerror="this.style.display='none'" class="w-8 h-8 rounded-lg object-cover border border-brand-accent">
       <div class="cursor-pointer">
         <h1 class="font-black text-sm tracking-wide text-brand-accent leading-none">EL JAROCHO</h1>
         <p id="label-device-header" class="text-[10px] text-emerald-400 font-mono mt-0.5">ID: ...</p>
@@ -1322,6 +1322,13 @@
           : "px-3 py-1.5 text-xs font-bold rounded-lg bg-slate-800 text-slate-300 transition";
       });
       if (vista === "corte") cargarCorteDelDia();
+    }
+
+    // Register root-scoped service worker for offline PWA support on GitHub Pages
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
     }
 
     inicializarApp();

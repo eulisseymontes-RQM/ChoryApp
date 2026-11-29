@@ -1,13 +1,14 @@
 // Root-scoped Service Worker for offline PWA caching on GitHub Pages.
 // Kept at repository root so its scope covers index.html without custom HTTP headers.
-const CACHE_NAME = 'jarocho-pos-v4.2';
+const CACHE_NAME = 'jarocho-pos-v5.0';
 const ASSETS = [
   './',
   './index.html',
-  './manifest.json',
-  './icon.png',
+  './pwa/manifest.json',
+  './pwa/icon.png',
   'https://cdn.tailwindcss.com',
-  'https://unpkg.com/dexie@3.2.4/dist/dexie.js'
+  'https://unpkg.com/dexie@3.2.4/dist/dexie.js',
+  'https://cdn.jsdelivr.net/npm/chart.js'
 ];
 
 // Pre-cache core application shell and external dependencies during install
