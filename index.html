@@ -198,7 +198,7 @@
     <div id="placeholder-analitica" class="bg-brand-card/60 border border-slate-800 rounded-2xl p-6 flex-1 flex flex-col items-center justify-center text-center text-slate-400">
       <span class="text-3xl mb-2">📊</span>
       <p class="text-xs font-bold text-slate-300">Visor Conectado al Servidor</p>
-      <p class="text-[11px] text-slate-500 mt-1 max-w-xs">Presiona "Cargar del Servidor" para consultar resúmenes por fecha, gráficas semanales/horarias y sugerencias estratégicas.</p>
+      <p class="text-[11px] text-slate-500 mt-1 max-w-xs">Presiona "Cargar del Servidor" para consultar resúmenes por fecha y gráficas semanales, horarias y de productos.</p>
     </div>
 
     <div id="contenido-analitica-oro" class="space-y-3 hidden pb-6">
@@ -275,19 +275,6 @@
         <div class="relative w-full h-48">
           <canvas id="canvas-productos-top"></canvas>
         </div>
-      </div>
-
-      <!-- 6. Slow-day combo strategy (Gold 6) -->
-      <div class="bg-brand-card p-3 rounded-xl border border-slate-700 space-y-2">
-        <span class="text-[11px] font-black uppercase text-brand-accent block">6. Estrategia: Combos para Día Flojo</span>
-        <div id="resumen-dia-flojo" class="hidden bg-slate-900/90 p-2.5 rounded-lg border border-slate-800 text-[11px] text-slate-300"></div>
-        <div id="lista-combo-dia-flojo" class="space-y-2 text-xs"></div>
-      </div>
-
-      <!-- 7. Business strategies and suggested promotions (Gold 7 & Gold 8) -->
-      <div class="bg-brand-card p-3 rounded-xl border border-slate-700 space-y-2">
-        <span class="text-[11px] font-black uppercase text-brand-accent block">7. Estrategia: Horas Valle y Paquetes</span>
-        <div id="lista-estrategias-oro" class="space-y-1.5 text-xs"></div>
       </div>
 
     </div>
@@ -1079,8 +1066,6 @@
         inicializarSelectorHorarioComensales();
         renderizarGraficaPeriodo('SEMANAL');
         renderizarGraficaProductos();
-        renderizarComboDiaFlojo();
-        renderizarEstrategiasNegocio();
       } catch (err) {
         alert(`No se pudo cargar la analítica: ${err.message}`);
       } finally {
@@ -1286,104 +1271,6 @@
           }
         }
       });
-    }
-
-    // Renders Gold 6 slow-day combo recommendations and break-even goals
-    function renderizarComboDiaFlojo() {
-      const resumenEl = document.getElementById("resumen-dia-flojo");
-      const listaEl = document.getElementById("lista-combo-dia-flojo");
-      resumenEl.innerHTML = "";
-      listaEl.innerHTML = "";
-
-      const combos = datosOroCache?.estrategias?.combo_dia_flojo;
-      if (!Array.isArray(combos) || combos.length === 0) {
-        resumenEl.classList.add("hidden");
-        listaEl.innerHTML = `<p class="text-[11px] text-slate-400 italic">Sin datos de combos para día flojo en el último corte.</p>`;
-        return;
-      }
-
-      const base = combos[0];
-      resumenEl.classList.remove("hidden");
-      resumenEl.innerHTML = `
-        <div class="flex flex-wrap justify-between items-center gap-1">
-          <span class="font-black text-white">Día más flojo: <span class="text-brand-accent">${base.nombre_dia_semana}</span></span>
-          <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 font-semibold">Canal: ${base.canal_dominante}</span>
-        </div>
-        <p class="mt-1 text-[11px] text-slate-400">
-          Promedio: <span class="font-bold text-slate-200">$${Number(base.promedio_venta_dia_flojo).toLocaleString('es-MX', {minimumFractionDigits: 2})}</span>
-          vs. General: <span class="font-bold text-emerald-400">$${Number(base.promedio_venta_general).toLocaleString('es-MX', {minimumFractionDigits: 2})}</span>
-          (Brecha: <span class="font-bold text-amber-400">-$${Number(base.brecha_venta_diaria).toLocaleString('es-MX', {minimumFractionDigits: 2})} / -${base.brecha_porcentual}%</span>)
-        </p>
-      `;
-
-      combos.forEach(c => {
-        const esPrincipal = Boolean(c.es_recomendacion_principal) || c.prioridad_sugerencia === "RECOMENDADO";
-        const cardStyle = esPrincipal
-          ? "p-2.5 rounded-xl bg-amber-950/40 border border-brand-accent/70 text-slate-200"
-          : "p-2.5 rounded-xl bg-slate-900/90 border border-slate-800 text-slate-300";
-        const badgeStyle = esPrincipal
-          ? "px-1.5 py-0.5 text-[9px] font-black rounded bg-brand-accent text-slate-950 uppercase"
-          : "px-1.5 py-0.5 text-[9px] font-bold rounded bg-slate-800 text-slate-400 uppercase";
-        const badgeTexto = esPrincipal ? "Sugerido por Datos" : "Alternativa";
-
-        listaEl.innerHTML += `
-          <div class="${cardStyle}">
-            <div class="flex justify-between items-start gap-2">
-              <div>
-                <div class="flex items-center gap-1.5 flex-wrap">
-                  <span class="font-black text-white text-xs">${c.nombre_combo}</span>
-                  <span class="${badgeStyle}">${badgeTexto}</span>
-                  <span class="text-[10px] text-slate-400">• ${c.perfil_objetivo}</span>
-                </div>
-                <p class="text-[11px] font-semibold text-amber-200 mt-0.5">${c.composicion_combo}</p>
-              </div>
-              <div class="text-right shrink-0">
-                <span class="font-black text-sm text-emerald-400 block leading-none">$${Number(c.precio_combo).toFixed(0)}</span>
-                <span class="text-[10px] text-slate-500 line-through">$${Number(c.precio_regular).toFixed(0)}</span>
-                <span class="text-[10px] text-emerald-300 font-bold ml-0.5">-${c.descuento_pct}%</span>
-              </div>
-            </div>
-            <p class="text-[10px] text-slate-400 mt-1.5">${c.justificacion_negocio}</p>
-            <div class="mt-1.5 pt-1.5 border-t border-slate-800/80 flex justify-between items-center text-[10px]">
-              <span class="text-slate-400">Ahorro cliente: <strong class="text-slate-200">$${Number(c.ahorro_cliente).toFixed(0)}</strong></span>
-              <span class="font-bold text-brand-accent">Meta para cubrir brecha: ${c.combos_para_cubrir_brecha} combos</span>
-            </div>
-          </div>
-        `;
-      });
-    }
-
-    // Renders off-peak hour and party-size beverage strategies from Gold tables
-    function renderizarEstrategiasNegocio() {
-      const contenedor = document.getElementById("lista-estrategias-oro");
-      contenedor.innerHTML = "";
-      const est = datosOroCache?.estrategias;
-      if (!est) return;
-
-      if (est.horas_valle && est.horas_valle.length > 0) {
-        est.horas_valle.forEach(h => {
-          contenedor.innerHTML += `
-            <div class="p-2.5 rounded-lg bg-amber-950/40 border border-amber-600/40 text-amber-200">
-              <span class="font-black text-brand-accent block">💡 Hora Valle: ${h.nombre_dia_semana} (${h.franja_horaria})</span>
-              Venta promedio: $${h.venta_promedio_por_hora} — Oportunidad para promoción en este horario.
-            </div>
-          `;
-        });
-      }
-
-      if (est.segmentos_mesa && est.segmentos_mesa.length > 0) {
-        est.segmentos_mesa.forEach(s => {
-          contenedor.innerHTML += `
-            <div class="p-2.5 rounded-lg bg-slate-900/90 border border-slate-800 text-slate-300 flex justify-between items-center">
-              <div>
-                <span class="font-bold text-white block">${s.segmento_comensales}</span>
-                <span class="text-[10px] text-slate-400">Refresco/persona: ${s.porcentaje_personas_con_refresco}% • ${s.sugerencia_paquete}</span>
-              </div>
-              <span class="font-black text-emerald-400">$${s.gasto_promedio_mesa}</span>
-            </div>
-          `;
-        });
-      }
     }
 
     // Switches between POS floor map, daily closeout, and Gold analytics tabs
