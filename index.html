@@ -38,10 +38,12 @@
         <p id="label-device-header" class="text-[10px] text-emerald-400 font-mono mt-0.5">ID: ...</p>
       </div>
     </div>
-    <div class="flex gap-1.5">
-      <button onclick="irAMapaMesas()" id="btn-tab-comanda" class="px-3 py-1.5 text-xs font-bold rounded-lg bg-brand-accent text-slate-900 transition">Mesas</button>
-      <button onclick="cambiarVista('corte')" id="btn-tab-corte" class="px-3 py-1.5 text-xs font-bold rounded-lg bg-slate-800 text-slate-300 transition">Cierre Hoy</button>
-      <button onclick="cambiarVista('analitica')" id="btn-tab-analitica" class="px-3 py-1.5 text-xs font-bold rounded-lg bg-slate-800 text-slate-300 transition">Analítica</button>
+    <div class="flex items-center gap-1.5">
+      <button onclick="irAMapaMesas()" id="btn-tab-comanda" class="px-2.5 py-1.5 text-xs font-bold rounded-lg bg-brand-accent text-slate-900 transition">Mesas</button>
+      <button onclick="cambiarVista('corte')" id="btn-tab-corte" class="px-2.5 py-1.5 text-xs font-bold rounded-lg bg-slate-800 text-slate-300 transition">Cierre Hoy</button>
+      <button onclick="cambiarVista('analitica')" id="btn-tab-analitica" class="px-2.5 py-1.5 text-xs font-bold rounded-lg bg-slate-800 text-slate-300 transition">Analítica</button>
+      <button onclick="cambiarVista('contaduria')" id="btn-tab-contaduria" class="hidden px-2.5 py-1.5 text-xs font-bold rounded-lg bg-slate-800 text-slate-300 transition">Contaduría</button>
+      <button onclick="alternarModoAdmin()" id="btn-admin-mode" title="Modo Administrador" class="px-2 py-1.5 text-xs font-bold rounded-lg bg-slate-800 border border-slate-700 text-slate-300 transition">🔒</button>
     </div>
   </header>
 
@@ -280,6 +282,202 @@
     </div>
   </main>
 
+  <!-- Admin accounting view: T-account (Hoja T) with Entradas (Assets) and Salidas (Liabilities) -->
+  <main id="vista-contaduria" class="flex-1 flex flex-col p-3 overflow-y-auto hidden space-y-3">
+    <div class="bg-brand-card p-3 rounded-xl border border-slate-700 flex flex-wrap justify-between items-center gap-2 shrink-0">
+      <div>
+        <h2 class="font-black text-sm text-brand-accent">Contaduría (Hoja T • Admin)</h2>
+        <p id="cont-label-ultima-act" class="text-[10px] text-slate-400">Activos (Entradas) vs. Pasivos (Salidas)</p>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button onclick="descargarAnaliticaServidor()" id="btn-cont-sync" class="px-2.5 py-2 bg-brand-accent text-slate-950 rounded-xl text-xs font-black shadow active:scale-95 transition">
+          🔄 Actualizar Entradas
+        </button>
+        <button onclick="cerrarSesionAdmin()" class="px-2.5 py-2 bg-slate-800 text-red-300 border border-slate-700 rounded-xl text-xs font-bold active:scale-95 transition">
+          Salir Admin
+        </button>
+      </div>
+    </div>
+
+    <!-- Balance summary strip -->
+    <div class="grid grid-cols-3 gap-2 shrink-0">
+      <div class="bg-brand-card p-2.5 rounded-xl border border-emerald-700/50">
+        <span class="text-[9px] uppercase text-slate-400 font-bold block">Activos / Entradas</span>
+        <span id="cont-resumen-entradas" class="text-sm sm:text-base font-black text-emerald-400">$0.00</span>
+      </div>
+      <div class="bg-brand-card p-2.5 rounded-xl border border-red-700/50">
+        <span class="text-[9px] uppercase text-slate-400 font-bold block">Pasivos / Salidas</span>
+        <span id="cont-resumen-salidas" class="text-sm sm:text-base font-black text-red-400">$0.00</span>
+      </div>
+      <div class="bg-brand-card p-2.5 rounded-xl border border-slate-700">
+        <span class="text-[9px] uppercase text-slate-400 font-bold block">Balance Neto</span>
+        <span id="cont-resumen-balance" class="text-sm sm:text-base font-black text-brand-accent">$0.00</span>
+      </div>
+    </div>
+
+    <!-- Section display mode selector (Hoja T side-by-side or focused panel) -->
+    <div class="flex gap-1.5 shrink-0">
+      <button onclick="cambiarModoHojaT('ambas')" id="btn-hojat-ambas" class="flex-1 py-1.5 text-xs font-black rounded-lg bg-brand-accent text-slate-950 transition">Hoja T</button>
+      <button onclick="cambiarModoHojaT('entradas')" id="btn-hojat-entradas" class="flex-1 py-1.5 text-xs font-bold rounded-lg bg-slate-800 text-slate-300 transition">Entradas (Activos)</button>
+      <button onclick="cambiarModoHojaT('salidas')" id="btn-hojat-salidas" class="flex-1 py-1.5 text-xs font-bold rounded-lg bg-slate-800 text-slate-300 transition">Salidas (Pasivos)</button>
+    </div>
+
+    <!-- T-Account container: horizontal top bar + vertical center stem -->
+    <div class="border-t-4 border-brand-accent rounded-2xl bg-slate-900/40 border-x border-b border-slate-700 overflow-hidden">
+      <div class="grid grid-cols-1 md:grid-cols-2" id="grid-hoja-t">
+
+        <!-- LEFT COLUMN: ENTRADAS (ACTIVOS) - mirrors Analytics statistics -->
+        <section id="panel-cont-entradas" class="p-3 space-y-3 md:border-r-2 md:border-brand-accent/70">
+          <div class="flex justify-between items-center border-b border-slate-700 pb-2">
+            <div>
+              <h3 class="font-black text-xs uppercase tracking-wider text-emerald-400">Entradas (Activos)</h3>
+              <span class="text-[10px] text-slate-400">Módulo estadístico conectado al servidor</span>
+            </div>
+            <span id="cont-badge-local-hoy" class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-300">Hoy local: $0.00</span>
+          </div>
+
+          <div id="cont-placeholder-entradas" class="bg-brand-card/60 border border-slate-800 rounded-xl p-4 text-center text-slate-400">
+            <p class="text-xs font-bold text-slate-300">Entradas basadas en Estadística del Servidor</p>
+            <p class="text-[11px] text-slate-500 mt-1">Presiona "Actualizar Entradas" para cargar las gráficas y calcular el total de activos del periodo.</p>
+          </div>
+
+          <div id="cont-contenido-entradas" class="space-y-3 hidden">
+            <!-- 1. Period lookup inside Entradas -->
+            <div class="bg-brand-card p-3 rounded-xl border border-slate-700 space-y-2">
+              <span class="text-[11px] font-black uppercase text-brand-accent block">1. Consultar Resumen por Fecha / Periodo</span>
+              <div class="grid grid-cols-2 gap-2">
+                <select id="cont-select-tipo-periodo" onchange="actualizarOpcionesPeriodoContaduria()" class="bg-slate-900 border border-slate-700 rounded-lg p-2 text-xs font-bold text-white">
+                  <option value="DIA">Por Día Específico</option>
+                  <option value="SEMANA">Por Semana (Año-W)</option>
+                  <option value="MES">Por Mes (Año-Mes)</option>
+                  <option value="ANIO">Por Año</option>
+                </select>
+                <select id="cont-select-clave-periodo" onchange="mostrarResumenPeriodoContaduria()" class="bg-slate-900 border border-slate-700 rounded-lg p-2 text-xs font-bold text-brand-accent"></select>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2 pt-1">
+                <div class="bg-slate-900/90 p-2 rounded-lg border border-slate-800">
+                  <span class="text-[9px] uppercase text-slate-400 block">Venta del Periodo</span>
+                  <span id="cont-res-periodo-venta" class="text-sm font-black text-emerald-400">$0.00</span>
+                </div>
+                <div class="bg-slate-900/90 p-2 rounded-lg border border-slate-800">
+                  <span class="text-[9px] uppercase text-slate-400 block">Cuentas Cerradas</span>
+                  <span id="cont-res-periodo-ordenes" class="text-sm font-black text-white">0</span>
+                </div>
+                <div class="bg-slate-900/90 p-2 rounded-lg border border-slate-800">
+                  <span class="text-[9px] uppercase text-slate-400 block">Personas</span>
+                  <span id="cont-res-periodo-personas" class="text-sm font-black text-white">0</span>
+                </div>
+                <div class="bg-slate-900/90 p-2 rounded-lg border border-slate-800">
+                  <span class="text-[9px] uppercase text-slate-400 block">Ticket Prom. Mesa</span>
+                  <span id="cont-res-periodo-ticket" class="text-sm font-black text-brand-accent">$0.00</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 2. Average daily sales by weekday -->
+            <div class="bg-brand-card p-3 rounded-xl border border-slate-700 space-y-2">
+              <span class="text-[11px] font-black uppercase text-brand-accent block">2. Promedio de Venta por Día de la Semana</span>
+              <div class="relative w-full h-40">
+                <canvas id="canvas-cont-dia-semana"></canvas>
+              </div>
+            </div>
+
+            <!-- 3. Hourly diner distribution -->
+            <div class="bg-brand-card p-3 rounded-xl border border-slate-700 space-y-2">
+              <div class="flex justify-between items-center gap-2">
+                <span class="text-[11px] font-black uppercase text-brand-accent">3. Comensales por Hora del Día</span>
+                <select id="cont-select-dia-horario" onchange="renderizarGraficaHorarioContaduria()" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs font-bold text-white"></select>
+              </div>
+              <div class="relative w-full h-40">
+                <canvas id="canvas-cont-horario-comensales"></canvas>
+              </div>
+            </div>
+
+            <!-- 4. Weekly and monthly revenue trend -->
+            <div class="bg-brand-card p-3 rounded-xl border border-slate-700 space-y-2">
+              <div class="flex justify-between items-center">
+                <span class="text-[11px] font-black uppercase text-brand-accent">4. Evolución Semanal y Mensual</span>
+                <div class="flex gap-1">
+                  <button onclick="renderizarGraficaPeriodoContaduria('SEMANAL')" id="btn-cont-graf-sem" class="px-2 py-1 text-[10px] font-black rounded bg-brand-accent text-slate-950">Semanal</button>
+                  <button onclick="renderizarGraficaPeriodoContaduria('MENSUAL')" id="btn-cont-graf-men" class="px-2 py-1 text-[10px] font-bold rounded bg-slate-800 text-slate-300">Mensual</button>
+                </div>
+              </div>
+              <div class="relative w-full h-44">
+                <canvas id="canvas-cont-ventas-periodo"></canvas>
+              </div>
+            </div>
+
+            <!-- 5. Top-selling products -->
+            <div class="bg-brand-card p-3 rounded-xl border border-slate-700 space-y-2">
+              <span class="text-[11px] font-black uppercase text-brand-accent block">5. Productos Más Vendidos (Unidades)</span>
+              <div class="relative w-full h-40">
+                <canvas id="canvas-cont-productos-top"></canvas>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- RIGHT COLUMN: SALIDAS (PASIVOS) - Fixed costs, constant daily expenses, inventory investment -->
+        <section id="panel-cont-salidas" class="p-3 space-y-3">
+          <div class="flex justify-between items-center border-b border-slate-700 pb-2">
+            <div>
+              <h3 class="font-black text-xs uppercase tracking-wider text-red-400">Salidas (Pasivos)</h3>
+              <span class="text-[10px] text-slate-400">Gastos fijos, constantes del día e inversión en insumos</span>
+            </div>
+            <span id="cont-total-salidas-badge" class="text-xs font-black text-red-400">$0.00</span>
+          </div>
+
+          <!-- 1. Fixed Expenses (Gastos Fijos) -->
+          <div class="bg-brand-card p-3 rounded-xl border border-slate-700 space-y-2">
+            <div class="flex justify-between items-center">
+              <span class="text-[11px] font-black uppercase text-brand-accent">1. Gastos Fijos</span>
+              <span id="subtotal-gastos-fijos" class="text-xs font-black text-red-300">$0.00</span>
+            </div>
+            <p class="text-[10px] text-slate-400">Ej. Salario de empleados, renta del local, luz, agua.</p>
+            <div class="flex gap-1.5">
+              <input type="text" id="input-fijo-concepto" placeholder="Concepto (ej. Salario empleado)" class="flex-1 min-w-0 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-xs text-white focus:outline-none focus:border-brand-accent">
+              <input type="number" step="0.01" id="input-fijo-monto" placeholder="$" class="w-24 min-w-0 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-xs font-bold text-right text-white focus:outline-none focus:border-brand-accent">
+              <button onclick="agregarRegistroContaduria('fijos')" class="px-3 py-2 bg-brand-accent text-slate-950 font-black rounded-lg text-xs shrink-0 active:scale-95">+</button>
+            </div>
+            <div id="lista-gastos-fijos" class="space-y-1.5 max-h-44 overflow-y-auto"></div>
+          </div>
+
+          <!-- 2. Constant Daily Expenses (Gastos del Día) -->
+          <div class="bg-brand-card p-3 rounded-xl border border-slate-700 space-y-2">
+            <div class="flex justify-between items-center">
+              <span class="text-[11px] font-black uppercase text-brand-accent">2. Gastos del Día (Constantes)</span>
+              <span id="subtotal-gastos-diarios" class="text-xs font-black text-red-300">$0.00</span>
+            </div>
+            <p class="text-[10px] text-slate-400">Ej. Gas, hielo, tortillas, bolsas, servilletas, desechables.</p>
+            <div class="flex gap-1.5">
+              <input type="text" id="input-diario-concepto" placeholder="Concepto (ej. Gas / Tortillas)" class="flex-1 min-w-0 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-xs text-white focus:outline-none focus:border-brand-accent">
+              <input type="number" step="0.01" id="input-diario-monto" placeholder="$" class="w-24 min-w-0 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-xs font-bold text-right text-white focus:outline-none focus:border-brand-accent">
+              <button onclick="agregarRegistroContaduria('diarios')" class="px-3 py-2 bg-brand-accent text-slate-950 font-black rounded-lg text-xs shrink-0 active:scale-95">+</button>
+            </div>
+            <div id="lista-gastos-diarios" class="space-y-1.5 max-h-44 overflow-y-auto"></div>
+          </div>
+
+          <!-- 3. Investment / Supply Shopping List (Inversión e Insumos) -->
+          <div class="bg-brand-card p-3 rounded-xl border border-slate-700 space-y-2">
+            <div class="flex justify-between items-center">
+              <span class="text-[11px] font-black uppercase text-brand-accent">3. Inversión (Compra de Insumos)</span>
+              <span id="subtotal-inversion-insumos" class="text-xs font-black text-red-300">$0.00</span>
+            </div>
+            <p class="text-[10px] text-slate-400">Lista de compras de insumos necesarios para la venta.</p>
+            <div class="flex gap-1.5">
+              <input type="text" id="input-insumo-concepto" placeholder="Insumo (ej. Carne, manteca, refrescos)" class="flex-1 min-w-0 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-xs text-white focus:outline-none focus:border-brand-accent">
+              <input type="number" step="0.01" id="input-insumo-monto" placeholder="$" class="w-24 min-w-0 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-xs font-bold text-right text-white focus:outline-none focus:border-brand-accent">
+              <button onclick="agregarRegistroContaduria('insumos')" class="px-3 py-2 bg-brand-accent text-slate-950 font-black rounded-lg text-xs shrink-0 active:scale-95">+</button>
+            </div>
+            <div id="lista-inversion-insumos" class="space-y-1.5 max-h-48 overflow-y-auto"></div>
+          </div>
+        </section>
+
+      </div>
+    </div>
+  </main>
+
   <!-- Modal: weighable carnitas by kilogram calculator -->
   <div id="modal-kilo" class="fixed inset-0 bg-black/80 hidden items-center justify-center p-4 z-50">
     <div class="bg-brand-card border border-slate-700 rounded-2xl w-full max-w-xs sm:max-w-sm p-4 space-y-3.5 overflow-hidden">
@@ -419,6 +617,34 @@
     </div>
   </div>
 
+  <!-- Modal: Admin password authentication via Cloudflare Worker -->
+  <div id="modal-admin-login" class="fixed inset-0 bg-black/80 hidden items-center justify-center p-4 z-50" onclick="cerrarModalAdmin()">
+    <div class="bg-brand-card border border-slate-700 rounded-2xl w-full max-w-xs p-4 space-y-3.5 shadow-2xl" onclick="event.stopPropagation()">
+      <div class="flex justify-between items-center border-b border-slate-700 pb-2">
+        <div>
+          <h3 class="font-black text-base text-brand-accent">Modo Administrador</h3>
+          <p class="text-[11px] text-slate-400">Acceso restringido a Contaduría</p>
+        </div>
+        <button onclick="cerrarModalAdmin()" class="text-slate-400 font-bold text-lg px-2">✕</button>
+      </div>
+
+      <div>
+        <label for="input-admin-password" class="text-xs text-slate-300 font-bold block mb-1">Contraseña de Administrador:</label>
+        <input type="password" id="input-admin-password" onkeydown="if(event.key==='Enter') validarAccesoAdmin()" placeholder="Ingresa tu contraseña" class="w-full min-w-0 bg-slate-900 border border-slate-600 rounded-xl p-2.5 text-sm font-bold text-white focus:outline-none focus:border-brand-accent">
+        <p id="admin-login-error" class="hidden text-[11px] text-red-400 font-bold mt-1.5"></p>
+      </div>
+
+      <div class="flex gap-2">
+        <button onclick="cerrarModalAdmin()" class="flex-1 py-2.5 bg-slate-800 text-slate-300 font-bold rounded-xl text-xs border border-slate-700">
+          Cancelar
+        </button>
+        <button onclick="validarAccesoAdmin()" id="btn-admin-submit" class="flex-1 py-2.5 bg-brand-accent text-slate-950 font-black rounded-xl text-xs shadow active:scale-95 transition">
+          Ingresar
+        </button>
+      </div>
+    </div>
+  </div>
+
   <script>
     const PRECIO_KILO_CARNITAS = 340;
 
@@ -433,16 +659,19 @@
         const mDetalle = document.getElementById("modal-detalle-orden");
         const mKilo = document.getElementById("modal-kilo");
         const mCobro = document.getElementById("modal-cobro");
+        const mAdmin = document.getElementById("modal-admin-login");
 
+        if (!mAdmin.classList.contains("hidden")) { cerrarModalAdmin(); return; }
         if (!mDetalle.classList.contains("hidden")) { cerrarModalDetalleOrden(); return; }
         if (!mKilo.classList.contains("hidden")) { cerrarModalKilo(); return; }
         if (!mCobro.classList.contains("hidden")) { cerrarModalCobro(); return; }
 
         const enCorte = !document.getElementById("vista-corte").classList.contains("hidden");
         const enAnalitica = !document.getElementById("vista-analitica").classList.contains("hidden");
+        const enContaduria = !document.getElementById("vista-contaduria").classList.contains("hidden");
         const enOrdenMesa = !document.getElementById("subvista-orden-mesa").classList.contains("hidden");
 
-        if (enCorte || enAnalitica || enOrdenMesa) {
+        if (enCorte || enAnalitica || enContaduria || enOrdenMesa) {
           irAMapaMesas();
         }
       });
@@ -510,6 +739,14 @@
       ordenes: "orden_id, fecha_operativa, fecha_cierre, sync_status",
       cancelaciones_pendientes: "orden_id, fecha_operativa"
     });
+    db.version(2).stores({
+      mesas_activas: "mesa_id",
+      ordenes: "orden_id, fecha_operativa, fecha_cierre, sync_status",
+      cancelaciones_pendientes: "orden_id, fecha_operativa",
+      contaduria_gastos_fijos: "++id, concepto",
+      contaduria_gastos_diarios: "++id, concepto",
+      contaduria_inversion_insumos: "++id, concepto"
+    });
 
     const UBICACIONES_MAPA = [
       { id: "Llevar 1", slot: "slot-llevar-1", etiqueta: "🥡 Llevar 1" },
@@ -546,6 +783,7 @@
     async function inicializarApp() {
       inicializarControlBotonAtrasAndroid();
       obtenerMetadataDispositivo();
+      actualizarEstadoAdminUI();
       await verificarCambioDeDiaAutomatico();
 
       setInterval(async () => {
@@ -1076,10 +1314,7 @@
 
     // Databricks Gold analytics fetching and Chart.js visualizations
     let datosOroCache = null;
-    let chartDiaSemanaInstance = null;
-    let chartHorarioInstance = null;
-    let chartPeriodoInstance = null;
-    let chartProductosInstance = null;
+    const chartInstances = {};
 
     async function descargarAnaliticaServidor() {
       const syncUrl = localStorage.getItem("jarocho_sync_url");
@@ -1089,8 +1324,10 @@
       }
 
       const btn = document.getElementById("btn-actualizar-analitica");
+      const btnCont = document.getElementById("btn-cont-sync");
       btn.innerText = "⏳ Consultando...";
       btn.disabled = true;
+      if (btnCont) { btnCont.innerText = "⏳ Consultando..."; btnCont.disabled = true; }
 
       try {
         const res = await fetch(syncUrl, { method: "GET" });
@@ -1107,18 +1344,24 @@
         inicializarSelectorHorarioComensales();
         renderizarGraficaPeriodo('SEMANAL');
         renderizarGraficaProductos();
+
+        if (esModoAdminActivo()) {
+          await renderizarEntradasContaduria();
+          actualizarBalanceContaduria();
+        }
       } catch (err) {
         alert(`No se pudo cargar la analítica: ${err.message}`);
       } finally {
         btn.innerText = "🔄 Cargar del Servidor";
         btn.disabled = false;
+        if (btnCont) { btnCont.innerText = "🔄 Actualizar Entradas"; btnCont.disabled = false; }
       }
     }
 
-    function actualizarOpcionesPeriodo() {
+    function actualizarOpcionesPeriodoConIds(selectTipoId, selectClaveId, callbackResumen) {
       if (!datosOroCache || !datosOroCache.buscador_periodos) return;
-      const tipo = document.getElementById("select-tipo-periodo").value;
-      const selectClave = document.getElementById("select-clave-periodo");
+      const tipo = document.getElementById(selectTipoId).value;
+      const selectClave = document.getElementById(selectClaveId);
       selectClave.innerHTML = "";
 
       const filtrados = datosOroCache.buscador_periodos.filter(r => r.tipo_periodo === tipo);
@@ -1128,15 +1371,22 @@
         opt.innerText = r.clave_periodo;
         selectClave.appendChild(opt);
       });
-      mostrarResumenPeriodoSeleccionado();
+      callbackResumen();
+    }
+
+    function obtenerRegistroPeriodo(selectTipoId, selectClaveId) {
+      if (!datosOroCache || !datosOroCache.buscador_periodos) return null;
+      const tipo = document.getElementById(selectTipoId).value;
+      const clave = document.getElementById(selectClaveId).value;
+      return datosOroCache.buscador_periodos.find(r => r.tipo_periodo === tipo && r.clave_periodo === clave) || null;
+    }
+
+    function actualizarOpcionesPeriodo() {
+      actualizarOpcionesPeriodoConIds("select-tipo-periodo", "select-clave-periodo", mostrarResumenPeriodoSeleccionado);
     }
 
     function mostrarResumenPeriodoSeleccionado() {
-      if (!datosOroCache || !datosOroCache.buscador_periodos) return;
-      const tipo = document.getElementById("select-tipo-periodo").value;
-      const clave = document.getElementById("select-clave-periodo").value;
-      const reg = datosOroCache.buscador_periodos.find(r => r.tipo_periodo === tipo && r.clave_periodo === clave);
-
+      const reg = obtenerRegistroPeriodo("select-tipo-periodo", "select-clave-periodo");
       if (!reg) {
         document.getElementById("res-periodo-venta").innerText = "$0.00";
         document.getElementById("res-periodo-ordenes").innerText = "0";
@@ -1150,14 +1400,13 @@
       document.getElementById("res-periodo-ticket").innerText = `$${Number(reg.ticket_promedio_mesa).toFixed(2)}`;
     }
 
-    function renderizarGraficaDiaSemana() {
+    function crearGraficaDiaSemana(canvasId) {
       const ds = datosOroCache?.grafica_dia_semana;
       if (!ds) return;
+      const ctx = document.getElementById(canvasId).getContext("2d");
+      if (chartInstances[canvasId]) chartInstances[canvasId].destroy();
 
-      const ctx = document.getElementById("canvas-dia-semana").getContext("2d");
-      if (chartDiaSemanaInstance) chartDiaSemanaInstance.destroy();
-
-      chartDiaSemanaInstance = new Chart(ctx, {
+      chartInstances[canvasId] = new Chart(ctx, {
         type: "bar",
         data: {
           labels: ds.dias,
@@ -1180,36 +1429,35 @@
       });
     }
 
-    function inicializarSelectorHorarioComensales() {
+    function renderizarGraficaDiaSemana() {
+      crearGraficaDiaSemana("canvas-dia-semana");
+    }
+
+    function poblarSelectorHorario(selectId, callbackRender) {
       const mapa = datosOroCache?.grafica_horario_comensales;
       if (!mapa) return;
-
-      const selectDia = document.getElementById("select-dia-horario");
+      const selectDia = document.getElementById(selectId);
       selectDia.innerHTML = "";
-
-      const diasDisponibles = Object.keys(mapa);
-      diasDisponibles.forEach(d => {
+      Object.keys(mapa).forEach(d => {
         const opt = document.createElement("option");
         opt.value = d;
         opt.innerText = d === "TODOS" ? "Todos los días (Prom.)" : d;
         selectDia.appendChild(opt);
       });
-
-      renderizarGraficaHorarioComensales();
+      callbackRender();
     }
 
-    function renderizarGraficaHorarioComensales() {
+    function crearGraficaHorario(selectId, canvasId) {
       const mapa = datosOroCache?.grafica_horario_comensales;
       if (!mapa) return;
-
-      const diaSeleccionado = document.getElementById("select-dia-horario").value;
+      const diaSeleccionado = document.getElementById(selectId).value;
       const datosDia = mapa[diaSeleccionado];
       if (!datosDia) return;
 
-      const ctx = document.getElementById("canvas-horario-comensales").getContext("2d");
-      if (chartHorarioInstance) chartHorarioInstance.destroy();
+      const ctx = document.getElementById(canvasId).getContext("2d");
+      if (chartInstances[canvasId]) chartInstances[canvasId].destroy();
 
-      chartHorarioInstance = new Chart(ctx, {
+      chartInstances[canvasId] = new Chart(ctx, {
         type: "line",
         data: {
           labels: datosDia.horas,
@@ -1237,22 +1485,30 @@
       });
     }
 
-    function renderizarGraficaPeriodo(modo) {
+    function inicializarSelectorHorarioComensales() {
+      poblarSelectorHorario("select-dia-horario", renderizarGraficaHorarioComensales);
+    }
+
+    function renderizarGraficaHorarioComensales() {
+      crearGraficaHorario("select-dia-horario", "canvas-horario-comensales");
+    }
+
+    function crearGraficaPeriodo(modo, btnSemId, btnMenId, canvasId) {
       if (!datosOroCache) return;
       const fuente = modo === 'SEMANAL' ? datosOroCache.grafica_semanal : datosOroCache.grafica_mensual;
       if (!fuente) return;
 
-      document.getElementById("btn-graf-sem").className = modo === 'SEMANAL'
+      document.getElementById(btnSemId).className = modo === 'SEMANAL'
         ? "px-2 py-1 text-[10px] font-black rounded bg-brand-accent text-slate-950"
         : "px-2 py-1 text-[10px] font-bold rounded bg-slate-800 text-slate-300";
-      document.getElementById("btn-graf-men").className = modo === 'MENSUAL'
+      document.getElementById(btnMenId).className = modo === 'MENSUAL'
         ? "px-2 py-1 text-[10px] font-black rounded bg-brand-accent text-slate-950"
         : "px-2 py-1 text-[10px] font-bold rounded bg-slate-800 text-slate-300";
 
-      const ctx = document.getElementById("canvas-ventas-periodo").getContext("2d");
-      if (chartPeriodoInstance) chartPeriodoInstance.destroy();
+      const ctx = document.getElementById(canvasId).getContext("2d");
+      if (chartInstances[canvasId]) chartInstances[canvasId].destroy();
 
-      chartPeriodoInstance = new Chart(ctx, {
+      chartInstances[canvasId] = new Chart(ctx, {
         type: "bar",
         data: {
           labels: fuente.etiquetas,
@@ -1283,14 +1539,17 @@
       });
     }
 
-    function renderizarGraficaProductos() {
+    function renderizarGraficaPeriodo(modo) {
+      crearGraficaPeriodo(modo, "btn-graf-sem", "btn-graf-men", "canvas-ventas-periodo");
+    }
+
+    function crearGraficaProductos(canvasId) {
       const prod = datosOroCache?.grafica_productos;
       if (!prod) return;
+      const ctx = document.getElementById(canvasId).getContext("2d");
+      if (chartInstances[canvasId]) chartInstances[canvasId].destroy();
 
-      const ctx = document.getElementById("canvas-productos-top").getContext("2d");
-      if (chartProductosInstance) chartProductosInstance.destroy();
-
-      chartProductosInstance = new Chart(ctx, {
+      chartInstances[canvasId] = new Chart(ctx, {
         type: "bar",
         data: {
           labels: prod.nombres,
@@ -1314,15 +1573,306 @@
       });
     }
 
-    // Switches between POS floor map, daily closeout, and Gold analytics tabs
+    function renderizarGraficaProductos() {
+      crearGraficaProductos("canvas-productos-top");
+    }
+
+    // Admin authentication & accounting (Contaduría T-Account) module
+    let totalEntradasContaduria = 0;
+    let totalSalidasContaduria = 0;
+
+    const TABLAS_SALIDAS_CONTADURIA = {
+      fijos: {
+        table: () => db.contaduria_gastos_fijos,
+        conceptoId: "input-fijo-concepto",
+        montoId: "input-fijo-monto",
+        listaId: "lista-gastos-fijos",
+        subtotalId: "subtotal-gastos-fijos",
+        emptyText: "Sin gastos fijos registrados."
+      },
+      diarios: {
+        table: () => db.contaduria_gastos_diarios,
+        conceptoId: "input-diario-concepto",
+        montoId: "input-diario-monto",
+        listaId: "lista-gastos-diarios",
+        subtotalId: "subtotal-gastos-diarios",
+        emptyText: "Sin gastos del día registrados."
+      },
+      insumos: {
+        table: () => db.contaduria_inversion_insumos,
+        conceptoId: "input-insumo-concepto",
+        montoId: "input-insumo-monto",
+        listaId: "lista-inversion-insumos",
+        subtotalId: "subtotal-inversion-insumos",
+        emptyText: "Sin insumos registrados en lista de compras."
+      }
+    };
+
+    function escaparHTML(str) {
+      return String(str).replace(/[&<>"']/g, ch => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"
+      }[ch]));
+    }
+
+    function esModoAdminActivo() {
+      return sessionStorage.getItem("jarocho_admin_unlocked") === "1";
+    }
+
+    function actualizarEstadoAdminUI() {
+      const activo = esModoAdminActivo();
+      document.getElementById("btn-tab-contaduria").classList.toggle("hidden", !activo);
+      const lockBtn = document.getElementById("btn-admin-mode");
+      lockBtn.innerText = activo ? "🔓" : "🔒";
+      lockBtn.className = activo
+        ? "px-2 py-1.5 text-xs font-bold rounded-lg bg-emerald-500/20 border border-emerald-500/60 text-emerald-300 transition"
+        : "px-2 py-1.5 text-xs font-bold rounded-lg bg-slate-800 border border-slate-700 text-slate-300 transition";
+    }
+
+    function alternarModoAdmin() {
+      if (esModoAdminActivo()) {
+        if (confirm("¿Salir del Modo Administrador?")) cerrarSesionAdmin();
+        return;
+      }
+      abrirModalAdmin();
+    }
+
+    function abrirModalAdmin() {
+      document.getElementById("input-admin-password").value = "";
+      const errEl = document.getElementById("admin-login-error");
+      errEl.classList.add("hidden");
+      errEl.innerText = "";
+      document.getElementById("modal-admin-login").classList.replace("hidden", "flex");
+      setTimeout(() => document.getElementById("input-admin-password").focus(), 50);
+    }
+
+    function cerrarModalAdmin() {
+      document.getElementById("modal-admin-login").classList.replace("flex", "hidden");
+    }
+
+    async function validarAccesoAdmin() {
+      const password = document.getElementById("input-admin-password").value;
+      const errEl = document.getElementById("admin-login-error");
+      const syncUrl = localStorage.getItem("jarocho_sync_url");
+
+      if (!syncUrl) {
+        errEl.innerText = "Configura primero la URL del Servidor tocando 'EL JAROCHO'.";
+        errEl.classList.remove("hidden");
+        return;
+      }
+      if (!password) {
+        errEl.innerText = "Ingresa la contraseña de administrador.";
+        errEl.classList.remove("hidden");
+        return;
+      }
+
+      const btn = document.getElementById("btn-admin-submit");
+      btn.innerText = "Verificando...";
+      btn.disabled = true;
+      errEl.classList.add("hidden");
+
+      try {
+        const res = await fetch(syncUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "verify_admin", password })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.ok) {
+          throw new Error(data.error || "Contraseña incorrecta.");
+        }
+
+        sessionStorage.setItem("jarocho_admin_unlocked", "1");
+        actualizarEstadoAdminUI();
+        cerrarModalAdmin();
+        cambiarVista("contaduria");
+      } catch (err) {
+        errEl.innerText = err.message || "Error al verificar acceso.";
+        errEl.classList.remove("hidden");
+      } finally {
+        btn.innerText = "Ingresar";
+        btn.disabled = false;
+      }
+    }
+
+    function cerrarSesionAdmin() {
+      sessionStorage.removeItem("jarocho_admin_unlocked");
+      actualizarEstadoAdminUI();
+      if (!document.getElementById("vista-contaduria").classList.contains("hidden")) {
+        irAMapaMesas();
+      }
+    }
+
+    function cambiarModoHojaT(modo) {
+      const pEntradas = document.getElementById("panel-cont-entradas");
+      const pSalidas = document.getElementById("panel-cont-salidas");
+      const grid = document.getElementById("grid-hoja-t");
+
+      pEntradas.classList.toggle("hidden", modo === "salidas");
+      pSalidas.classList.toggle("hidden", modo === "entradas");
+      grid.className = modo === "ambas" ? "grid grid-cols-1 md:grid-cols-2" : "grid grid-cols-1";
+      pEntradas.classList.toggle("md:border-r-2", modo === "ambas");
+      pEntradas.classList.toggle("md:border-brand-accent/70", modo === "ambas");
+
+      ["ambas", "entradas", "salidas"].forEach(m => {
+        document.getElementById(`btn-hojat-${m}`).className = m === modo
+          ? "flex-1 py-1.5 text-xs font-black rounded-lg bg-brand-accent text-slate-950 transition"
+          : "flex-1 py-1.5 text-xs font-bold rounded-lg bg-slate-800 text-slate-300 transition";
+      });
+    }
+
+    async function renderizarContaduria() {
+      await renderizarEntradasContaduria();
+      await renderizarSalidasContaduria();
+      actualizarBalanceContaduria();
+    }
+
+    async function renderizarEntradasContaduria() {
+      await verificarCambioDeDiaAutomatico();
+      const ordenesHoy = await db.ordenes.where("fecha_operativa").equals(fechaOperativaActiva).toArray();
+      const ventaHoyLocal = ordenesHoy.reduce((acc, o) => acc + o.total, 0);
+      document.getElementById("cont-badge-local-hoy").innerText = `Hoy local: $${ventaHoyLocal.toLocaleString('es-MX', {minimumFractionDigits: 2})}`;
+
+      const placeholder = document.getElementById("cont-placeholder-entradas");
+      const contenido = document.getElementById("cont-contenido-entradas");
+
+      if (!datosOroCache) {
+        placeholder.classList.remove("hidden");
+        contenido.classList.add("hidden");
+        totalEntradasContaduria = ventaHoyLocal;
+        return;
+      }
+
+      placeholder.classList.add("hidden");
+      contenido.classList.remove("hidden");
+      document.getElementById("cont-label-ultima-act").innerText = `Entradas actualizadas: ${datosOroCache.ultima_actualizacion || 'Reciente'}`;
+
+      actualizarOpcionesPeriodoConIds("cont-select-tipo-periodo", "cont-select-clave-periodo", mostrarResumenPeriodoContaduria);
+      crearGraficaDiaSemana("canvas-cont-dia-semana");
+      poblarSelectorHorario("cont-select-dia-horario", renderizarGraficaHorarioContaduria);
+      renderizarGraficaPeriodoContaduria("SEMANAL");
+      crearGraficaProductos("canvas-cont-productos-top");
+    }
+
+    function actualizarOpcionesPeriodoContaduria() {
+      actualizarOpcionesPeriodoConIds("cont-select-tipo-periodo", "cont-select-clave-periodo", mostrarResumenPeriodoContaduria);
+    }
+
+    function mostrarResumenPeriodoContaduria() {
+      const reg = obtenerRegistroPeriodo("cont-select-tipo-periodo", "cont-select-clave-periodo");
+      if (!reg) {
+        document.getElementById("cont-res-periodo-venta").innerText = "$0.00";
+        document.getElementById("cont-res-periodo-ordenes").innerText = "0";
+        document.getElementById("cont-res-periodo-personas").innerText = "0";
+        document.getElementById("cont-res-periodo-ticket").innerText = "$0.00";
+        totalEntradasContaduria = 0;
+        actualizarBalanceContaduria();
+        return;
+      }
+      const venta = Number(reg.venta_total) || 0;
+      totalEntradasContaduria = venta;
+      document.getElementById("cont-res-periodo-venta").innerText = `$${venta.toLocaleString('es-MX', {minimumFractionDigits: 2})}`;
+      document.getElementById("cont-res-periodo-ordenes").innerText = reg.total_ordenes;
+      document.getElementById("cont-res-periodo-personas").innerText = reg.total_comensales;
+      document.getElementById("cont-res-periodo-ticket").innerText = `$${Number(reg.ticket_promedio_mesa).toFixed(2)}`;
+      actualizarBalanceContaduria();
+    }
+
+    function renderizarGraficaHorarioContaduria() {
+      crearGraficaHorario("cont-select-dia-horario", "canvas-cont-horario-comensales");
+    }
+
+    function renderizarGraficaPeriodoContaduria(modo) {
+      crearGraficaPeriodo(modo, "btn-cont-graf-sem", "btn-cont-graf-men", "canvas-cont-ventas-periodo");
+    }
+
+    async function agregarRegistroContaduria(tipo) {
+      const cfg = TABLAS_SALIDAS_CONTADURIA[tipo];
+      if (!cfg) return;
+      const conceptoEl = document.getElementById(cfg.conceptoId);
+      const montoEl = document.getElementById(cfg.montoId);
+      const concepto = conceptoEl.value.trim();
+      const monto = parseFloat(montoEl.value);
+
+      if (!concepto || Number.isNaN(monto) || monto <= 0) {
+        alert("Ingresa un concepto y una cantidad monetaria válida.");
+        return;
+      }
+
+      await cfg.table().add({ concepto, monto, actualizado_en: obtenerTiempoCDMX().iso_cdmx });
+      conceptoEl.value = "";
+      montoEl.value = "";
+      await renderizarSalidasContaduria();
+      actualizarBalanceContaduria();
+    }
+
+    async function eliminarRegistroContaduria(tipo, id) {
+      const cfg = TABLAS_SALIDAS_CONTADURIA[tipo];
+      if (!cfg) return;
+      await cfg.table().delete(id);
+      await renderizarSalidasContaduria();
+      actualizarBalanceContaduria();
+    }
+
+    async function renderizarSalidasContaduria() {
+      let sumaTotalSalidas = 0;
+
+      for (const [tipo, cfg] of Object.entries(TABLAS_SALIDAS_CONTADURIA)) {
+        const registros = await cfg.table().toArray();
+        const subtotal = registros.reduce((acc, r) => acc + (Number(r.monto) || 0), 0);
+        sumaTotalSalidas += subtotal;
+
+        document.getElementById(cfg.subtotalId).innerText = `$${subtotal.toLocaleString('es-MX', {minimumFractionDigits: 2})}`;
+        const listaEl = document.getElementById(cfg.listaId);
+        listaEl.innerHTML = "";
+
+        if (registros.length === 0) {
+          listaEl.innerHTML = `<p class="text-[11px] text-slate-500 italic">${cfg.emptyText}</p>`;
+          continue;
+        }
+
+        registros.forEach(r => {
+          const row = document.createElement("div");
+          row.className = "flex justify-between items-center bg-slate-900/80 px-2.5 py-1.5 rounded-lg border border-slate-800 text-xs gap-2";
+          row.innerHTML = `
+            <span class="text-slate-200 font-semibold truncate">${escaparHTML(r.concepto)}</span>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="font-black text-red-300">$${Number(r.monto).toLocaleString('es-MX', {minimumFractionDigits: 2})}</span>
+              <button onclick="eliminarRegistroContaduria('${tipo}', ${r.id})" class="px-1.5 py-1 bg-red-500/20 text-red-300 rounded text-[11px] active:scale-90">🗑️</button>
+            </div>
+          `;
+          listaEl.appendChild(row);
+        });
+      }
+
+      totalSalidasContaduria = sumaTotalSalidas;
+      document.getElementById("cont-total-salidas-badge").innerText = `$${sumaTotalSalidas.toLocaleString('es-MX', {minimumFractionDigits: 2})}`;
+    }
+
+    function actualizarBalanceContaduria() {
+      const balance = totalEntradasContaduria - totalSalidasContaduria;
+      document.getElementById("cont-resumen-entradas").innerText = `$${totalEntradasContaduria.toLocaleString('es-MX', {minimumFractionDigits: 2})}`;
+      document.getElementById("cont-resumen-salidas").innerText = `$${totalSalidasContaduria.toLocaleString('es-MX', {minimumFractionDigits: 2})}`;
+      const balEl = document.getElementById("cont-resumen-balance");
+      balEl.innerText = `${balance < 0 ? '-' : ''}$${Math.abs(balance).toLocaleString('es-MX', {minimumFractionDigits: 2})}`;
+      balEl.className = balance >= 0
+        ? "text-sm sm:text-base font-black text-emerald-400"
+        : "text-sm sm:text-base font-black text-red-400";
+    }
+
+    // Switches between POS floor map, daily closeout, Gold analytics, and admin accounting tabs
     function cambiarVista(vista) {
-      ["comanda", "corte", "analitica"].forEach(v => {
+      if (vista === "contaduria" && !esModoAdminActivo()) {
+        abrirModalAdmin();
+        return;
+      }
+      ["comanda", "corte", "analitica", "contaduria"].forEach(v => {
         document.getElementById(`vista-${v}`).classList.toggle("hidden", v !== vista);
         document.getElementById(`btn-tab-${v}`).className = v === vista
-          ? "px-3 py-1.5 text-xs font-bold rounded-lg bg-brand-accent text-slate-900 transition"
-          : "px-3 py-1.5 text-xs font-bold rounded-lg bg-slate-800 text-slate-300 transition";
+          ? "px-2.5 py-1.5 text-xs font-bold rounded-lg bg-brand-accent text-slate-900 transition"
+          : "px-2.5 py-1.5 text-xs font-bold rounded-lg bg-slate-800 text-slate-300 transition";
       });
       if (vista === "corte") cargarCorteDelDia();
+      if (vista === "contaduria") renderizarContaduria();
     }
 
     // Register root-scoped service worker for offline PWA support on GitHub Pages
