@@ -570,7 +570,7 @@
     </div>
   </div>
 
-  <!-- Modal: diner count verification when closing a single-diner order over 140 MXN -->
+  <!-- Modal: diner count verification when closing a dine-in single-diner order >= 140 MXN -->
   <div id="modal-verificar-comensales" class="fixed inset-0 bg-black/85 hidden items-center justify-center p-4 z-[60]">
     <div class="bg-brand-card border border-slate-700 rounded-2xl w-full max-w-xs p-4 space-y-4 shadow-2xl">
       <div class="text-center space-y-1 border-b border-slate-700 pb-3">
@@ -1148,11 +1148,15 @@
     }
 
     async function ejecutarCierreDefinitivo(verificacionComensalesAprobada = false) {
+      // Short-circuit cheapest checks first before summing line items:
+      // 1) not yet confirmed, 2) single diner, 3) dine-in table (not takeout), 4) total >= 140 MXN
       const mActual = estadoMesas[mesaActual];
-      const totalActual = calcularTotalMesa(mesaActual);
-      if (!verificacionComensalesAprobada && totalActual > 140 && mActual.comensales === 1) {
-        abrirModalVerificarComensales(totalActual);
-        return;
+      if (!verificacionComensalesAprobada && mActual.comensales === 1 && !mesaActual.startsWith("Llevar")) {
+        const totalActual = calcularTotalMesa(mesaActual);
+        if (totalActual >= 140) {
+          abrirModalVerificarComensales(totalActual);
+          return;
+        }
       }
 
       await verificarCambioDeDiaAutomatico();
