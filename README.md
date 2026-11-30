@@ -2,14 +2,14 @@
 
 ## Motivation & Vision
 
-I am an Actuarial Science student specializing in Data Science—focused on mathematical statistics, data analysis, and feature engineering. Rather than filling my GitHub portfolio with isolated toy datasets, I wanted to build a real-world data system from raw operational capture all the way to analytical business intelligence.
+I am an Actuarial Science student specializing in Data Science—focused on mathematical statistics, data analysis, and feature engineering. Rather than filling my GitHub portfolio with isolated toy datasets, I wanted to build a real-world data system from raw operational capture all the way to analytical business intelligence and financial control.
 
-The opportunity came from my uncle's taqueria in Mexico, **Carnitas El Jarocho**. Every day, orders are recorded at the counter and tables, dispatched through a **Cloudflare** serverless endpoint, and landed as raw JSON batches in **Databricks**. From there, the entire data lifecycle lives inside a **Databricks Medallion Architecture** (`Bronze -> Silver -> Gold`):
+The opportunity came from my uncle's taqueria in Mexico, **Carnitas El Jarocho**. Every day, table and takeout orders plus operational accounting events are recorded in an offline-first web app, dispatched through a **Cloudflare** serverless endpoint, and landed as raw JSON batches in **Databricks**. From there, the entire data lifecycle lives inside a **Databricks Medallion Architecture** (`Bronze -> Silver -> Gold`):
 
-- **File-Arrival Triggered Databricks Jobs**: Newly landed JSON documents automatically trigger ingestion pipelines on Databricks compute clusters without manual intervention.
-- **Deliberately Nested Semi-Structured Payloads**: I designed the upstream JSON schema to include multi-level nested arrays (terminal metadata, cancellation audit lists, order headers, and itemized product lines including weighable kilograms) specifically to practice realistic schema enforcement, array explosion, deduplication, and relational modeling in **PySpark** and **Spark SQL**.
-- **Delta Lake & Unity Catalog**: Full ACID persistence across Bronze, Silver, and 5 analytical Gold Delta tables backed by Unity Catalog Managed Volumes.
-- **Closed-Loop Serving**: Gold tables are consolidated into a compact JSON serving layer, returned via Cloudflare to the web app's Analytics dashboard so insights flow directly back to the taqueria floor.
+- **File-Arrival Triggered Databricks Jobs**: Newly landed JSON documents in isolated Unity Catalog Volumes automatically trigger ingestion pipelines on Databricks compute clusters without manual intervention.
+- **Deliberately Nested Semi-Structured Payloads**: I designed the upstream JSON schemas to include multi-level nested arrays (terminal metadata, cancellation and deletion audit lists, order headers, itemized product lines with weighable kilograms, and accounting cash-flow snapshots) specifically to practice realistic schema enforcement, array explosion, deduplication, and relational modeling in **PySpark** and **Spark SQL**.
+- **Delta Lake & Unity Catalog**: Full ACID persistence across dual Bronze tables, normalized Silver order/accounting tables, and 7 analytical and accounting Gold Delta tables backed by Unity Catalog Managed Volumes.
+- **Closed-Loop Serving**: Gold tables and accounting snapshots are consolidated into a compact JSON serving layer, returned via Cloudflare to the app's Analytics and Admin Accounting dashboards so insights flow directly back to the taqueria floor.
 
 ### Data Science in the Era of AI Agents
 
@@ -22,7 +22,7 @@ My core technical stack is **Python, R, and SQL** for statistical modeling, anal
 ```text
 ChoryApp/
 ├── Pipeline_Medallion_El_Jarocho.ipynb   # Core Databricks Medallion pipeline (PySpark, Spark SQL, Auto Loader, Delta Lake)
-├── index.html                            # Single-file offline-first POS & Gold analytics viewer (GitHub Pages)
+├── index.html                            # Single-file offline-first POS, Analytics & Admin Accounting app (GitHub Pages)
 ├── sw.js                                 # Root-scoped Service Worker for offline caching on GitHub Pages
 ├── pwa/
 │   ├── manifest.json                     # Web App Manifest for installable mobile PWA behavior
@@ -36,15 +36,18 @@ ChoryApp/
 
 ```mermaid
 flowchart LR
-    A["POS Web App (Offline IndexedDB)"] -->|"Daily Closeout JSON Batch (POST)"| B["Cloudflare Worker"]
-    B -->|"Land *.json"| C["Unity Catalog Volume: raw_cierres"]
-    C -->|"File Arrival Trigger"| D["Databricks Job + Compute Cluster"]
-    D -->|"Auto Loader (cloudFiles)"| E["Bronze: bronze_cierres_raw"]
-    E -->|"PySpark / Spark SQL"| F["Silver: Cancellations, Headers, Details"]
-    F -->|"Feature Engineering & Aggregation"| G["Gold: 5 Analytical Delta Tables"]
-    G -->|"Export JSON"| H["Unity Catalog Volume: gold/tablero_app.json"]
-    H -->|"HTTPS GET"| B
-    B -->|"Gold Metrics & Charts"| A
+    A["POS Web App (Ephemeral Day Cache + Outbox)"] -->|"Closeout JSON (POST)"| B["Cloudflare Worker"]
+    A -->|"Accounting JSON (POST save_accounting)"| B
+    B -->|"Land *.json"| C1["Unity Catalog Volume: raw_cierres"]
+    B -->|"Land *.json"| C2["Unity Catalog Volume: raw_contaduria"]
+    C1 -->|"Auto Loader (cloudFiles)"| D1["Bronze: bronze_cierres_raw"]
+    C2 -->|"Auto Loader (cloudFiles)"| D2["Bronze: bronze_contaduria_raw"]
+    D1 -->|"PySpark / Spark SQL"| E["Silver: Orders & Accounting Tables"]
+    D2 -->|"PySpark / Spark SQL"| E
+    E -->|"Feature Engineering & Aggregation"| F["Gold: 7 Analytical & Accounting Delta Tables"]
+    F -->|"Export JSON"| G["Unity Catalog Volume: gold/tablero_app.json"]
+    G -->|"HTTPS GET"| B
+    B -->|"Metrics, Product Kg & Accounting State"| A
 ```
 
 ---
@@ -53,26 +56,28 @@ flowchart LR
 
 ### 1. Databricks Medallion Pipeline (`Pipeline_Medallion_El_Jarocho.ipynb`)
 
-This notebook is the core engineering and analytical engine of the repository, running in Unity Catalog (`jarocho.jarochotacos`) with managed volumes (`raw_cierres`, `metadata`, `gold`):
+This notebook is the core engineering and analytical engine of the repository, running in Unity Catalog (`jarocho.jarochotacos`) across four managed volumes (`raw_cierres`, `raw_contaduria`, `metadata`, `gold`):
 
 - **Block 0 — Infrastructure & Controlled Hard Reset**:
   Provisions the Unity Catalog schema, managed volumes, and checkpoint paths, with an optional commented reset routine for full historical replays from raw JSON files.
-- **Block 1 — Bronze Layer (`bronze_cierres_raw`)**:
-  Uses **Databricks Auto Loader (`cloudFiles`)** with an explicit `StructType` (`esquema_lote_json`) and `trigger(availableNow=True)` to incrementally ingest multi-line JSON files upon arrival, recording source file lineage (`_metadata.file_path`) and ingestion timestamps.
-- **Block 2 — Silver Layer (`silver_ordenes_canceladas`, `silver_ordenes_cabecera`, `silver_ordenes_detalle`)**:
-  - Explodes post-sync cancellation audit arrays (`LATERAL VIEW EXPLODE`) and removes voided orders via `LEFT ANTI JOIN`.
-  - Deduplicates retried batches using `ROW_NUMBER() OVER (PARTITION BY orden_id ORDER BY enviado_en DESC)`.
-  - Engineers business and actuarial features: ISO/weekday calendar indices, Mexican *Quincena* payday-cycle segments (`Quincena`, `Fin de Quincena`, `Día Regular`), sales channel (`Salón` vs. `Para Llevar`), party-size segments, and normalized SKU groupings (`Carnitas x Kg`).
-- **Block 3 — Gold Layer (5 Analytical Delta Tables)**:
+- **Block 1 — Dual Bronze Layer (`bronze_cierres_raw`, `bronze_contaduria_raw`)**:
+  Uses **Databricks Auto Loader (`cloudFiles`)** with explicit `StructType` schemas and `trigger(availableNow=True)` across separate volumes and checkpoints to ingest multi-line sales and accounting JSON files incrementally while recording full file lineage.
+- **Block 2 — Silver Layer (`silver_ordenes_*`, `silver_gastos_*`, `silver_inversion_insumos`)**:
+  - Explodes post-sync order cancellations and daily expense deletions (`LATERAL VIEW EXPLODE`) and removes voided records via `LEFT ANTI JOIN`.
+  - Deduplicates retried batches using `ROW_NUMBER()` ordered by `enviado_en DESC`.
+  - Engineers business and actuarial features: ISO/weekday calendar indices, Mexican *Quincena* payday-cycle segments (`Quincena`, `Fin de Quincena`, `Día Regular`), sales channel (`Salón` vs. `Para Llevar`), party-size segments, normalized SKU groupings (`Carnitas x Kg`), and latest fixed salary/rent and weekly supply investment snapshots.
+- **Block 3 — Gold Layer (7 Analytical & Accounting Delta Tables)**:
   1. `gold_promedio_diario_dia_semana`: Average daily sales, diners, and orders by weekday (Monday–Sunday).
   2. `gold_distribucion_horaria_comensales`: Hourly diner traffic and average revenue per weekday plus an aggregate `TODOS` profile.
   3. `gold_promedio_ventas_periodo`: Weekly (`SEMANAL`) and monthly (`MENSUAL`) sales trends and average table ticket.
-  4. `gold_productos_mas_vendidos`: SKU ranking by units sold, kilograms sold, total revenue, and revenue share.
-  5. `gold_resumen_consulta_tiempo`: Multi-granularity KPI lookup across Day, Week, Month, and Year.
+  4. `gold_productos_mas_vendidos`: All-time SKU ranking by units sold, kilograms sold, total revenue, and revenue share.
+  5. `gold_productos_por_periodo`: Period-scoped (`DIA`, `SEMANA`, `MES`, `ANIO`) product demand preserving both unit volume and real kilograms sold (`kilos_vendidos`).
+  6. `gold_resumen_consulta_tiempo`: Multi-granularity KPI lookup across Day, Week, Month, and Year including operational day counts and worked-Thursday indicators (`trabajo_jueves`).
+  7. `gold_contaduria_resumen_periodo`: Period-level accounting summary combining daily variable expenses, weekly supply investments, and worked-Thursday context.
   - *Future Roadmap*: Once the POS app accumulates broader historical usage and richer operational metadata, dedicated Business Strategy Gold tables will be introduced here to model promotional, pricing, and inventory recommendations.
 - **Block 4 — Gold Serving Export**:
-  Serializes the 5 analytical Gold tables via Pandas into `/Volumes/jarocho/jarochotacos/gold/tablero_app.json` for lightweight consumption by Cloudflare and the analytics dashboard.
+  Serializes Gold analytics and server-backed accounting snapshots into `/Volumes/jarocho/jarochotacos/gold/tablero_app.json` for lightweight consumption by Cloudflare, the Analytics tab, and the Admin Accounting view.
 
 ### 2. Operational POS & Auxiliary PWA Files (`index.html`, `sw.js`, `pwa/`)
 
-`index.html`, `sw.js`, `pwa/manifest.json`, and `pwa/icon.png` were generated with AI agents as lightweight operational tooling rather than a custom frontend engineering showcase. Their sole purpose is to give the taqueria staff a reliable, offline-capable mobile POS (built with Tailwind CSS, Dexie.js/IndexedDB, and Chart.js, hosted on GitHub Pages) that produces structured JSON closeout batches for Databricks and renders the resulting Gold analytics back on the device. Because the app operates in a Mexican taqueria, visible UI labels remain in Spanish while all code comments and repository documentation are written for technical clarity.
+`index.html`, `sw.js`, `pwa/manifest.json`, and `pwa/icon.png` were generated with AI agents as lightweight operational tooling rather than a custom frontend engineering showcase. They provide an offline-capable mobile POS (Tailwind CSS, Dexie.js/IndexedDB, and Chart.js on GitHub Pages) with a 3-step silent backup sync, diner-count verification guard, and a password-protected Admin Accounting module (supporting daily variable expenses, Thursday-aware salary/rent savings provisions, and weekly supply investment amortization) backed by Databricks instead of permanent local storage. Because the app operates in a Mexican taqueria, visible UI labels remain in Spanish while all code comments and repository documentation are written for technical clarity.

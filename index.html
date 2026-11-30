@@ -171,7 +171,7 @@
       <span class="text-[10px] text-slate-400 uppercase font-bold">Toca un registro para ver su detalle</span>
     </div>
 
-    <div class="bg-brand-card rounded-xl border border-slate-700 flex-1 overflow-x-auto">
+    <div class="bg-brand-card rounded-xl border border-slate-700 min-h-[150px] overflow-x-auto">
       <table class="w-full text-left text-xs">
         <thead class="bg-slate-900/60 text-slate-400 font-bold border-b border-slate-700">
           <tr>
@@ -185,6 +185,20 @@
         </thead>
         <tbody id="tabla-corte-body" class="divide-y divide-slate-800 text-slate-200"></tbody>
       </table>
+    </div>
+
+    <!-- Daily operational expenses block inside Cierre Hoy (synced to server with closeout) -->
+    <div class="bg-brand-card p-3 rounded-xl border border-slate-700 mt-3 space-y-2 shrink-0">
+      <div class="flex justify-between items-center">
+        <span class="text-[11px] font-black uppercase text-brand-accent">Gastos del Día</span>
+        <span id="corte-total-gastos-dia" class="text-xs font-black text-red-400">$0.00</span>
+      </div>
+      <div class="flex gap-1.5">
+        <input type="text" id="corte-gasto-concepto" placeholder="Concepto (ej. Hielo, gas, tortillas)" class="flex-1 min-w-0 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-xs text-white focus:outline-none focus:border-brand-accent">
+        <input type="number" step="0.01" id="corte-gasto-monto" placeholder="$" class="w-24 min-w-0 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-xs font-bold text-right text-white focus:outline-none focus:border-brand-accent">
+        <button onclick="agregarGastoDiaDesde('corte')" class="px-3 py-2 bg-brand-accent text-slate-950 font-black rounded-lg text-xs shrink-0 active:scale-95">+</button>
+      </div>
+      <div id="corte-lista-gastos-dia" class="space-y-1.5 max-h-40 overflow-y-auto"></div>
     </div>
   </main>
 
@@ -309,19 +323,40 @@
       </button>
     </div>
 
-    <!-- Balance summary strip -->
-    <div id="cont-resumen-bloque" class="grid grid-cols-3 gap-2 shrink-0">
-      <div class="bg-brand-card p-2.5 rounded-xl border border-emerald-700/50">
-        <span class="text-[9px] uppercase text-slate-400 font-bold block">Activos / Entradas</span>
-        <span id="cont-resumen-entradas" class="text-sm sm:text-base font-black text-emerald-400">$0.00</span>
+    <!-- Expanded synthesis block: Assets, Period Liabilities, Weekly Carryover, Fixed Savings, Net Balance -->
+    <div id="cont-resumen-bloque" class="space-y-2 shrink-0">
+      <div class="grid grid-cols-2 gap-2">
+        <div class="bg-brand-card p-2.5 rounded-xl border border-emerald-700/50">
+          <span class="text-[9px] uppercase text-slate-400 font-bold block">Activos / Entradas</span>
+          <span id="cont-resumen-entradas" class="text-sm sm:text-base font-black text-emerald-400 block">$0.00</span>
+          <span id="cont-resumen-entradas-det" class="text-[10px] text-slate-400 block truncate">Periodo seleccionado</span>
+        </div>
+        <div class="bg-brand-card p-2.5 rounded-xl border border-red-700/50">
+          <span class="text-[9px] uppercase text-slate-400 font-bold block">Pasivos del Periodo</span>
+          <span id="cont-resumen-pasivos-periodo" class="text-sm sm:text-base font-black text-red-400 block">$0.00</span>
+          <span id="cont-resumen-pasivos-det" class="text-[10px] text-slate-400 block truncate">Gastos + insumos</span>
+        </div>
       </div>
-      <div class="bg-brand-card p-2.5 rounded-xl border border-red-700/50">
-        <span class="text-[9px] uppercase text-slate-400 font-bold block">Pasivos / Salidas</span>
-        <span id="cont-resumen-salidas" class="text-sm sm:text-base font-black text-red-400">$0.00</span>
+
+      <div class="grid grid-cols-2 gap-2">
+        <div class="bg-brand-card p-2.5 rounded-xl border border-amber-700/50">
+          <span class="text-[9px] uppercase text-slate-400 font-bold block">Arrastrando (Insumos Sem.)</span>
+          <span id="cont-resumen-arrastre" class="text-sm sm:text-base font-black text-amber-400 block">$0.00</span>
+          <span id="cont-resumen-arrastre-det" class="text-[10px] text-slate-400 block truncate">Sin lista semanal</span>
+        </div>
+        <div class="bg-brand-card p-2.5 rounded-xl border border-sky-700/50">
+          <span class="text-[9px] uppercase text-slate-400 font-bold block">Ahorro / Provisión Fija</span>
+          <span id="cont-resumen-ahorro" class="text-sm sm:text-base font-black text-sky-400 block">$0.00</span>
+          <span id="cont-resumen-ahorro-det" class="text-[10px] text-slate-400 block truncate">Sueldo + renta</span>
+        </div>
       </div>
-      <div class="bg-brand-card p-2.5 rounded-xl border border-slate-700">
-        <span class="text-[9px] uppercase text-slate-400 font-bold block">Balance Neto</span>
-        <span id="cont-resumen-balance" class="text-sm sm:text-base font-black text-brand-accent">$0.00</span>
+
+      <div class="bg-brand-card p-2.5 rounded-xl border border-slate-700 flex justify-between items-center gap-2">
+        <div class="min-w-0">
+          <span class="text-[10px] uppercase text-slate-400 font-bold block">Balance Neto</span>
+          <span id="cont-resumen-balance-det" class="text-[10px] text-slate-400 block truncate">Entradas - Pasivos del Periodo - Ahorro Fijo</span>
+        </div>
+        <span id="cont-resumen-balance" class="text-base sm:text-lg font-black text-brand-accent shrink-0">$0.00</span>
       </div>
     </div>
 
@@ -417,61 +452,104 @@
         </div>
       </section>
 
-      <!-- SALIDAS SECTION -->
+      <!-- SALIDAS SECTION: 1) Gastos del Día, 2) Gastos Fijos (Sueldo + Renta), 3) Inversión Semanal Insumos -->
       <section id="panel-cont-salidas" class="space-y-3 hidden">
-          <div class="flex justify-between items-center border-b border-slate-700 pb-2">
-            <div>
-              <h3 class="font-black text-xs uppercase tracking-wider text-red-400">Salidas (Pasivos)</h3>
-              <span class="text-[10px] text-slate-400">Gastos fijos, constantes del día e inversión en insumos</span>
-            </div>
-            <span id="cont-total-salidas-badge" class="text-xs font-black text-red-400">$0.00</span>
+
+        <!-- 1. Daily Variable Expenses (Gastos del Día) -->
+        <div class="bg-brand-card p-3 rounded-xl border border-slate-700 space-y-2">
+          <div class="flex justify-between items-center">
+            <span class="text-[11px] font-black uppercase text-brand-accent">1. Gastos del Día</span>
+            <span id="subtotal-gastos-dia" class="text-xs font-black text-red-300">$0.00</span>
+          </div>
+          <p id="salidas-gasto-dia-nota" class="text-[10px] text-slate-400">Gastos variables del día; sincronizados con Cierre Hoy y el servidor.</p>
+          <div id="salidas-gasto-dia-form" class="flex gap-1.5">
+            <input type="text" id="salidas-gasto-concepto" placeholder="Concepto (ej. Gas, hielo, tortillas)" class="flex-1 min-w-0 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-xs text-white focus:outline-none focus:border-brand-accent">
+            <input type="number" step="0.01" id="salidas-gasto-monto" placeholder="$" class="w-24 min-w-0 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-xs font-bold text-right text-white focus:outline-none focus:border-brand-accent">
+            <button onclick="agregarGastoDiaDesde('salidas')" class="px-3 py-2 bg-brand-accent text-slate-950 font-black rounded-lg text-xs shrink-0 active:scale-95">+</button>
+          </div>
+          <div id="lista-gastos-dia-salidas" class="space-y-1.5 max-h-48 overflow-y-auto"></div>
+        </div>
+
+        <!-- 2. Fixed Expenses (Sueldo Empleado + Renta Local) -->
+        <div class="bg-brand-card p-3 rounded-xl border border-slate-700 space-y-3">
+          <div class="flex justify-between items-center">
+            <span class="text-[11px] font-black uppercase text-brand-accent">2. Gastos Fijos</span>
+            <span id="subtotal-gastos-fijos-prov" class="text-xs font-black text-sky-300">$0.00</span>
           </div>
 
-          <!-- 1. Fixed Expenses (Gastos Fijos) -->
-          <div class="bg-brand-card p-3 rounded-xl border border-slate-700 space-y-2">
-            <div class="flex justify-between items-center">
-              <span class="text-[11px] font-black uppercase text-brand-accent">1. Gastos Fijos</span>
-              <span id="subtotal-gastos-fijos" class="text-xs font-black text-red-300">$0.00</span>
+          <!-- Fixed Item A: Employee Salary (3 fields: unit count, time unit, amount) -->
+          <div class="bg-slate-900/70 p-2.5 rounded-xl border border-slate-800 space-y-2">
+            <span class="text-xs font-bold text-white block">Sueldo Empleado</span>
+            <div class="grid grid-cols-3 gap-1.5">
+              <div>
+                <label for="input-sueldo-frecuencia" class="text-[9px] text-slate-400 uppercase block mb-0.5">Cada</label>
+                <input type="number" min="1" step="1" id="input-sueldo-frecuencia" oninput="alEditarGastosFijosLocal()" value="3" class="w-full min-w-0 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-xs font-black text-center text-white focus:outline-none focus:border-brand-accent">
+              </div>
+              <div>
+                <label for="select-sueldo-unidad" class="text-[9px] text-slate-400 uppercase block mb-0.5">Unidad</label>
+                <select id="select-sueldo-unidad" onchange="alEditarGastosFijosLocal()" class="w-full min-w-0 bg-slate-950 border border-slate-700 rounded-lg px-1.5 py-1.5 text-xs font-bold text-white focus:outline-none focus:border-brand-accent">
+                  <option value="dias">Días</option>
+                  <option value="semanas">Semanas</option>
+                  <option value="meses">Meses</option>
+                </select>
+              </div>
+              <div>
+                <label for="input-sueldo-monto" class="text-[9px] text-slate-400 uppercase block mb-0.5">Monto ($)</label>
+                <input type="number" step="0.01" id="input-sueldo-monto" oninput="alEditarGastosFijosLocal()" value="0" class="w-full min-w-0 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-xs font-black text-right text-emerald-400 focus:outline-none focus:border-brand-accent">
+              </div>
             </div>
-            <p class="text-[10px] text-slate-400">Ej. Salario de empleados, renta del local, luz, agua.</p>
-            <div class="flex gap-1.5">
-              <input type="text" id="input-fijo-concepto" placeholder="Concepto (ej. Salario empleado)" class="flex-1 min-w-0 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-xs text-white focus:outline-none focus:border-brand-accent">
-              <input type="number" step="0.01" id="input-fijo-monto" placeholder="$" class="w-24 min-w-0 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-xs font-bold text-right text-white focus:outline-none focus:border-brand-accent">
-              <button onclick="agregarRegistroContaduria('fijos')" class="px-3 py-2 bg-brand-accent text-slate-950 font-black rounded-lg text-xs shrink-0 active:scale-95">+</button>
-            </div>
-            <div id="lista-gastos-fijos" class="space-y-1.5 max-h-44 overflow-y-auto"></div>
+            <p id="nota-ahorro-sueldo" class="text-[10px] text-sky-300 font-semibold"></p>
           </div>
 
-          <!-- 2. Constant Daily Expenses (Gastos del Día) -->
-          <div class="bg-brand-card p-3 rounded-xl border border-slate-700 space-y-2">
-            <div class="flex justify-between items-center">
-              <span class="text-[11px] font-black uppercase text-brand-accent">2. Gastos del Día (Constantes)</span>
-              <span id="subtotal-gastos-diarios" class="text-xs font-black text-red-300">$0.00</span>
+          <!-- Fixed Item B: Local Rent (2 fields: exact day of month + amount) -->
+          <div class="bg-slate-900/70 p-2.5 rounded-xl border border-slate-800 space-y-2">
+            <span class="text-xs font-bold text-white block">Renta del Local (Mensual)</span>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label for="input-renta-dia-mes" class="text-[9px] text-slate-400 uppercase block mb-0.5">Día de pago (1-31)</label>
+                <input type="number" min="1" max="31" step="1" id="input-renta-dia-mes" oninput="alEditarGastosFijosLocal()" value="1" class="w-full min-w-0 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-xs font-black text-center text-white focus:outline-none focus:border-brand-accent">
+              </div>
+              <div>
+                <label for="input-renta-monto" class="text-[9px] text-slate-400 uppercase block mb-0.5">Monto ($)</label>
+                <input type="number" step="0.01" id="input-renta-monto" oninput="alEditarGastosFijosLocal()" value="0" class="w-full min-w-0 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-xs font-black text-right text-emerald-400 focus:outline-none focus:border-brand-accent">
+              </div>
             </div>
-            <p class="text-[10px] text-slate-400">Ej. Gas, hielo, tortillas, bolsas, servilletas, desechables.</p>
-            <div class="flex gap-1.5">
-              <input type="text" id="input-diario-concepto" placeholder="Concepto (ej. Gas / Tortillas)" class="flex-1 min-w-0 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-xs text-white focus:outline-none focus:border-brand-accent">
-              <input type="number" step="0.01" id="input-diario-monto" placeholder="$" class="w-24 min-w-0 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-xs font-bold text-right text-white focus:outline-none focus:border-brand-accent">
-              <button onclick="agregarRegistroContaduria('diarios')" class="px-3 py-2 bg-brand-accent text-slate-950 font-black rounded-lg text-xs shrink-0 active:scale-95">+</button>
-            </div>
-            <div id="lista-gastos-diarios" class="space-y-1.5 max-h-44 overflow-y-auto"></div>
+            <p id="nota-ahorro-renta" class="text-[10px] text-sky-300 font-semibold"></p>
           </div>
 
-          <!-- 3. Investment / Supply Shopping List (Inversión e Insumos) -->
-          <div class="bg-brand-card p-3 rounded-xl border border-slate-700 space-y-2">
-            <div class="flex justify-between items-center">
-              <span class="text-[11px] font-black uppercase text-brand-accent">3. Inversión (Compra de Insumos)</span>
-              <span id="subtotal-inversion-insumos" class="text-xs font-black text-red-300">$0.00</span>
-            </div>
-            <p class="text-[10px] text-slate-400">Lista de compras de insumos necesarios para la venta.</p>
-            <div class="flex gap-1.5">
-              <input type="text" id="input-insumo-concepto" placeholder="Insumo (ej. Carne, manteca, refrescos)" class="flex-1 min-w-0 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-xs text-white focus:outline-none focus:border-brand-accent">
-              <input type="number" step="0.01" id="input-insumo-monto" placeholder="$" class="w-24 min-w-0 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-xs font-bold text-right text-white focus:outline-none focus:border-brand-accent">
-              <button onclick="agregarRegistroContaduria('insumos')" class="px-3 py-2 bg-brand-accent text-slate-950 font-black rounded-lg text-xs shrink-0 active:scale-95">+</button>
-            </div>
-            <div id="lista-inversion-insumos" class="space-y-1.5 max-h-48 overflow-y-auto"></div>
+          <button onclick="guardarGastosFijosServidor()" id="btn-guardar-fijos" class="w-full py-2.5 bg-brand-accent text-slate-950 font-black rounded-xl text-xs shadow active:scale-95 transition">
+            💾 Guardar Gastos Fijos
+          </button>
+        </div>
+
+        <!-- 3. Weekly Supply Investment (Inversión de Insumos) -->
+        <div class="bg-brand-card p-3 rounded-xl border border-slate-700 space-y-2.5">
+          <div class="flex justify-between items-center">
+            <span class="text-[11px] font-black uppercase text-brand-accent">3. Inversión de Insumos</span>
+            <span id="subtotal-inversion-insumos" class="text-xs font-black text-amber-300">$0.00</span>
           </div>
-        </section>
+
+          <div class="flex items-center gap-1.5">
+            <div class="flex-1 min-w-0">
+              <label for="input-insumo-fecha" class="text-[9px] text-slate-400 uppercase block mb-0.5">Fecha de lista semanal</label>
+              <input type="date" id="input-insumo-fecha" onchange="cambiarFechaListaInsumos()" class="w-full min-w-0 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs font-bold text-white focus:outline-none focus:border-brand-accent">
+            </div>
+            <button onclick="nuevaListaInsumos()" class="mt-3.5 px-2.5 py-2 bg-slate-800 text-slate-200 border border-slate-700 rounded-lg text-[11px] font-bold shrink-0 active:scale-95">
+              Nueva Lista
+            </button>
+            <button onclick="guardarListaInsumosServidor()" id="btn-guardar-insumos" class="mt-3.5 px-2.5 py-2 bg-emerald-500 text-slate-950 rounded-lg text-[11px] font-black shrink-0 active:scale-95">
+              💾 Guardar
+            </button>
+          </div>
+
+          <div class="flex gap-1.5">
+            <input type="text" id="input-insumo-concepto" placeholder="Insumo (ej. Carne, manteca, refrescos)" class="flex-1 min-w-0 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-xs text-white focus:outline-none focus:border-brand-accent">
+            <input type="number" step="0.01" id="input-insumo-monto" placeholder="$" class="w-24 min-w-0 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-xs font-bold text-right text-white focus:outline-none focus:border-brand-accent">
+            <button onclick="agregarItemInsumoLocal()" class="px-3 py-2 bg-brand-accent text-slate-950 font-black rounded-lg text-xs shrink-0 active:scale-95">+</button>
+          </div>
+          <div id="lista-inversion-insumos" class="space-y-1.5 max-h-48 overflow-y-auto"></div>
+        </div>
+      </section>
 
       </div>
   </main>
@@ -786,6 +864,17 @@
       contaduria_gastos_diarios: "++id, concepto",
       contaduria_inversion_insumos: "++id, concepto"
     });
+    db.version(4).stores({
+      mesas_activas: "mesa_id",
+      ordenes: "orden_id, fecha_operativa, fecha_cierre, sync_status, ghost_sent",
+      cancelaciones_pendientes: "orden_id, fecha_operativa, ghost_sent",
+      cola_envios_pendientes: "batch_id, fecha_operativa, creado_en",
+      gastos_dia_locales: "gasto_id, fecha_operativa, sync_status, ghost_sent",
+      gastos_dia_eliminados_pendientes: "gasto_id, fecha_operativa, ghost_sent",
+      contaduria_gastos_fijos: null,
+      contaduria_gastos_diarios: null,
+      contaduria_inversion_insumos: null
+    });
 
     const UBICACIONES_MAPA = [
       { id: "Llevar 1", slot: "slot-llevar-1", etiqueta: "🥡 Llevar 1" },
@@ -840,6 +929,31 @@
         }
       }
 
+      const gastosExpirados = await db.gastos_dia_locales
+        .where("fecha_operativa").notEqual(hoyCDMX)
+        .filter(g => g.sync_status === 0 && (g.ghost_sent ?? 0) === 0)
+        .toArray();
+      const gastosEliminadosExp = await db.gastos_dia_eliminados_pendientes
+        .where("fecha_operativa").notEqual(hoyCDMX)
+        .filter(g => (g.ghost_sent ?? 0) === 0)
+        .toArray();
+
+      if (gastosExpirados.length > 0 || gastosEliminadosExp.length > 0) {
+        const fechasGastos = new Set([
+          ...gastosExpirados.map(g => g.fecha_operativa),
+          ...gastosEliminadosExp.map(g => g.fecha_operativa)
+        ]);
+        for (const fg of fechasGastos) {
+          const gDia = gastosExpirados.filter(g => g.fecha_operativa === fg);
+          const eDia = gastosEliminadosExp.filter(g => g.fecha_operativa === fg).map(g => g.gasto_id);
+          const evPayload = await construirPayloadContaduria("GASTOS_DIA", fg, {
+            gastos_dia: gDia,
+            gastos_dia_eliminados: eDia
+          });
+          await encolarEventoContaduria(evPayload, fg);
+        }
+      }
+
       for (let i = localStorage.length - 1; i >= 0; i--) {
         const k = localStorage.key(i);
         if (k && k.startsWith("jarocho_ghost_slot_") && !k.startsWith(`jarocho_ghost_slot_${hoyCDMX}_`)) {
@@ -850,6 +964,8 @@
 
       await db.ordenes.where("fecha_operativa").notEqual(hoyCDMX).delete();
       await db.cancelaciones_pendientes.where("fecha_operativa").notEqual(hoyCDMX).delete();
+      await db.gastos_dia_locales.where("fecha_operativa").notEqual(hoyCDMX).delete();
+      await db.gastos_dia_eliminados_pendientes.where("fecha_operativa").notEqual(hoyCDMX).delete();
     }
 
     async function inicializarApp() {
@@ -1304,6 +1420,7 @@
       document.getElementById("metric-por-cobrar").innerText = `$${calcularTotalEnMesasAbiertas().toFixed(2)}`;
       document.getElementById("metric-cuentas-cerradas").innerText = `${ordenesHoy.length}`;
       document.getElementById("metric-personas-atendidas").innerText = `${totalComensales}`;
+      await renderizarGastosDiaEnCorte();
     }
 
     // Builds the nested closeout JSON payload ingested by Databricks Auto Loader
@@ -1333,6 +1450,43 @@
       };
     }
 
+    // Builds an accounting event payload targeting /Volumes/jarocho/jarochotacos/raw_contaduria
+    async function construirPayloadContaduria(tipoEvento, fechaOperativa, datosExtra = {}) {
+      const deviceMeta = obtenerMetadataDispositivo();
+      const t = obtenerTiempoCDMX();
+      const sufijo = Math.random().toString(16).slice(2, 6);
+      return {
+        action: "save_accounting",
+        event_id: `cont_${tipoEvento.toLowerCase()}_${fechaOperativa || t.fecha_operativa}_${Date.now()}_${sufijo}`,
+        tipo_evento: tipoEvento,
+        fecha_operativa: fechaOperativa || t.fecha_operativa,
+        enviado_en: t.iso_cdmx,
+        origen_dispositivo: {
+          device_id: deviceMeta.device_id,
+          device_alias: deviceMeta.device_alias
+        },
+        gastos_dia: datosExtra.gastos_dia || null,
+        gastos_dia_eliminados: datosExtra.gastos_dia_eliminados || null,
+        gastos_fijos: datosExtra.gastos_fijos || null,
+        inversion_insumos: datosExtra.inversion_insumos || null
+      };
+    }
+
+    async function encolarEventoContaduria(payloadEvento, fechaRef = null) {
+      await db.cola_envios_pendientes.put({
+        batch_id: payloadEvento.event_id,
+        fecha_operativa: fechaRef || payloadEvento.fecha_operativa,
+        creado_en: payloadEvento.enviado_en,
+        es_contaduria: true,
+        payload: payloadEvento
+      });
+      if (payloadEvento.tipo_evento === "GASTOS_DIA") {
+        const gIds = (payloadEvento.gastos_dia || []).map(g => g.gasto_id);
+        const eIds = payloadEvento.gastos_dia_eliminados || [];
+        await marcarGastosDiaFantasma(gIds, eIds, 2);
+      }
+    }
+
     let envioFantasmaEnCurso = false;
 
     async function marcarRegistrosFantasma(ordenesIds, cancelacionesIds, estadoGhost) {
@@ -1344,6 +1498,15 @@
       }
     }
 
+    async function marcarGastosDiaFantasma(gastosIds, eliminadosIds, estadoGhost) {
+      if (gastosIds.length > 0) {
+        await db.gastos_dia_locales.where("gasto_id").anyOf(gastosIds).modify({ ghost_sent: estadoGhost });
+      }
+      if (eliminadosIds.length > 0) {
+        await db.gastos_dia_eliminados_pendientes.where("gasto_id").anyOf(eliminadosIds).modify({ ghost_sent: estadoGhost });
+      }
+    }
+
     // Vaults unsent deltas into persistent IndexedDB outbox without duplicating already-queued IDs
     async function encolarPendientesSinDuplicar(ordenesNuevas, cancelacionesNuevas, fechaRef = null) {
       const existentes = await db.cola_envios_pendientes.toArray();
@@ -1351,6 +1514,7 @@
       const cancelacionesEnCola = new Set();
 
       existentes.forEach(item => {
+        if (item.es_contaduria) return;
         (item.payload?.ordenes || []).forEach(o => ordenesEnCola.add(o.orden_id));
         (item.payload?.limpieza_registros?.ordenes_canceladas || []).forEach(id => cancelacionesEnCola.add(id));
       });
@@ -1364,6 +1528,7 @@
         batch_id: payload.batch_id,
         fecha_operativa: payload.fecha_operativa_corte,
         creado_en: payload.enviado_en,
+        es_contaduria: false,
         payload
       });
       await marcarRegistrosFantasma(
@@ -1374,7 +1539,7 @@
       return payload;
     }
 
-    // Silently drains persistent outbox batches when connectivity returns
+    // Silently drains persistent outbox batches (sales and accounting) when connectivity returns
     async function drenarColaPendienteSilenciosa() {
       const syncUrl = localStorage.getItem("jarocho_sync_url");
       if (!syncUrl || navigator.onLine === false) return;
@@ -1389,9 +1554,17 @@
         if (!res.ok) break;
 
         await db.cola_envios_pendientes.delete(lote.batch_id);
-        const ordIds = (lote.payload?.ordenes || []).map(o => o.orden_id);
-        const cancIds = lote.payload?.limpieza_registros?.ordenes_canceladas || [];
-        await marcarRegistrosFantasma(ordIds, cancIds, 1);
+        if (lote.es_contaduria) {
+          if (lote.payload?.tipo_evento === "GASTOS_DIA") {
+            const gIds = (lote.payload?.gastos_dia || []).map(g => g.gasto_id);
+            const eIds = lote.payload?.gastos_dia_eliminados || [];
+            await marcarGastosDiaFantasma(gIds, eIds, 1);
+          }
+        } else {
+          const ordIds = (lote.payload?.ordenes || []).map(o => o.orden_id);
+          const cancIds = lote.payload?.limpieza_registros?.ordenes_canceladas || [];
+          await marcarRegistrosFantasma(ordIds, cancIds, 1);
+        }
       }
     }
 
@@ -1421,31 +1594,62 @@
         const deltaCancelaciones = await db.cancelaciones_pendientes
           .filter(c => (c.ghost_sent ?? 0) === 0)
           .toArray();
+        const deltaGastos = await db.gastos_dia_locales
+          .where("fecha_operativa").equals(t.fecha_operativa)
+          .filter(g => g.sync_status === 0 && (g.ghost_sent ?? 0) === 0)
+          .toArray();
+        const deltaGastosElim = await db.gastos_dia_eliminados_pendientes
+          .filter(g => (g.ghost_sent ?? 0) === 0)
+          .toArray();
 
-        if (deltaOrdenes.length === 0 && deltaCancelaciones.length === 0) return;
+        const tieneVentas = deltaOrdenes.length > 0 || deltaCancelaciones.length > 0;
+        const tieneGastos = deltaGastos.length > 0 || deltaGastosElim.length > 0;
+        if (!tieneVentas && !tieneGastos) return;
 
         const syncUrl = localStorage.getItem("jarocho_sync_url");
         if (!syncUrl || navigator.onLine === false) {
-          await encolarPendientesSinDuplicar(deltaOrdenes, deltaCancelaciones, t.fecha_operativa);
+          if (tieneVentas) await encolarPendientesSinDuplicar(deltaOrdenes, deltaCancelaciones, t.fecha_operativa);
+          if (tieneGastos) {
+            const pGastos = await construirPayloadContaduria("GASTOS_DIA", t.fecha_operativa, {
+              gastos_dia: deltaGastos,
+              gastos_dia_eliminados: deltaGastosElim.map(g => g.gasto_id)
+            });
+            await encolarEventoContaduria(pGastos, t.fecha_operativa);
+          }
           return;
         }
 
-        try {
-          const payload = await construirPayloadCierre(deltaOrdenes, deltaCancelaciones, t.fecha_operativa);
-          const res = await fetch(syncUrl, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payload)
-          });
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        if (tieneVentas) {
+          try {
+            const payload = await construirPayloadCierre(deltaOrdenes, deltaCancelaciones, t.fecha_operativa);
+            const res = await fetch(syncUrl, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(payload)
+            });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            await marcarRegistrosFantasma(deltaOrdenes.map(o => o.orden_id), deltaCancelaciones.map(c => c.orden_id), 1);
+          } catch (_) {
+            await encolarPendientesSinDuplicar(deltaOrdenes, deltaCancelaciones, t.fecha_operativa);
+          }
+        }
 
-          await marcarRegistrosFantasma(
-            deltaOrdenes.map(o => o.orden_id),
-            deltaCancelaciones.map(c => c.orden_id),
-            1
-          );
-        } catch (_) {
-          await encolarPendientesSinDuplicar(deltaOrdenes, deltaCancelaciones, t.fecha_operativa);
+        if (tieneGastos) {
+          const pGastos = await construirPayloadContaduria("GASTOS_DIA", t.fecha_operativa, {
+            gastos_dia: deltaGastos,
+            gastos_dia_eliminados: deltaGastosElim.map(g => g.gasto_id)
+          });
+          try {
+            const resG = await fetch(syncUrl, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(pGastos)
+            });
+            if (!resG.ok) throw new Error(`HTTP ${resG.status}`);
+            await marcarGastosDiaFantasma(deltaGastos.map(g => g.gasto_id), deltaGastosElim.map(g => g.gasto_id), 1);
+          } catch (_) {
+            await encolarEventoContaduria(pGastos, t.fecha_operativa);
+          }
         }
       } catch (_) {
         // Silent failure by design; manual sync preserves normal alerts and backup downloads
@@ -1458,31 +1662,39 @@
       await verificarCambioDeDiaAutomatico();
       const pendientes = await db.ordenes.where("fecha_operativa").equals(fechaOperativaActiva).filter(o => o.sync_status === 0).toArray();
       const cancelaciones = await db.cancelaciones_pendientes.toArray();
+      const gastosPend = await db.gastos_dia_locales.where("fecha_operativa").equals(fechaOperativaActiva).filter(g => g.sync_status === 0).toArray();
+      const gastosElim = await db.gastos_dia_eliminados_pendientes.toArray();
       const colaPendiente = await db.cola_envios_pendientes.toArray();
 
-      if (pendientes.length === 0 && cancelaciones.length === 0 && colaPendiente.length === 0) {
+      if (pendientes.length === 0 && cancelaciones.length === 0 && gastosPend.length === 0 && gastosElim.length === 0 && colaPendiente.length === 0) {
         alert("Todo el cierre de hoy ya está en el Servidor.");
         return;
       }
 
       const deltaOrdenes = pendientes.filter(o => (o.ghost_sent ?? 0) === 0);
       const deltaCancelaciones = cancelaciones.filter(c => (c.ghost_sent ?? 0) === 0);
+      const deltaGastos = gastosPend.filter(g => (g.ghost_sent ?? 0) === 0);
+      const deltaGastosElim = gastosElim.filter(g => (g.ghost_sent ?? 0) === 0);
       const syncUrl = localStorage.getItem("jarocho_sync_url");
 
       const construirRespaldoPendientes = async () => {
         const restantesCola = await db.cola_envios_pendientes.toArray();
         const ordRespaldo = [
-          ...restantesCola.flatMap(b => b.payload?.ordenes || []),
+          ...restantesCola.filter(b => !b.es_contaduria).flatMap(b => b.payload?.ordenes || []),
           ...(deltaOrdenes.length > 0 ? deltaOrdenes : [])
         ];
         const cancRespaldo = [
-          ...restantesCola.flatMap(b => b.payload?.limpieza_registros?.detalle_cancelaciones || []),
+          ...restantesCola.filter(b => !b.es_contaduria).flatMap(b => b.payload?.limpieza_registros?.detalle_cancelaciones || []),
           ...(deltaCancelaciones.length > 0 ? deltaCancelaciones : [])
         ];
-        return construirPayloadCierre(
+        const payloadRespaldo = await construirPayloadCierre(
           ordRespaldo.length > 0 ? ordRespaldo : pendientes,
           cancRespaldo.length > 0 ? cancRespaldo : cancelaciones
         );
+        if (deltaGastos.length > 0 || gastosPend.length > 0) {
+          payloadRespaldo.gastos_dia_respaldo = deltaGastos.length > 0 ? deltaGastos : gastosPend;
+        }
+        return payloadRespaldo;
       };
 
       if (!syncUrl) {
@@ -1507,9 +1719,13 @@
           if (!resCola.ok) throw new Error(`HTTP ${resCola.status}: ${txtCola}`);
 
           await db.cola_envios_pendientes.delete(lote.batch_id);
-          const ordIds = (lote.payload?.ordenes || []).map(o => o.orden_id);
-          const cancIds = lote.payload?.limpieza_registros?.ordenes_canceladas || [];
-          await marcarRegistrosFantasma(ordIds, cancIds, 1);
+          if (lote.es_contaduria) {
+            if (lote.payload?.tipo_evento === "GASTOS_DIA") {
+              await marcarGastosDiaFantasma((lote.payload?.gastos_dia || []).map(g => g.gasto_id), lote.payload?.gastos_dia_eliminados || [], 1);
+            }
+          } else {
+            await marcarRegistrosFantasma((lote.payload?.ordenes || []).map(o => o.orden_id), lote.payload?.limpieza_registros?.ordenes_canceladas || [], 1);
+          }
         }
 
         if (deltaOrdenes.length > 0 || deltaCancelaciones.length > 0) {
@@ -1523,14 +1739,35 @@
           if (!res.ok) throw new Error(`HTTP ${res.status}: ${txt}`);
         }
 
+        if (deltaGastos.length > 0 || deltaGastosElim.length > 0) {
+          const pGastos = await construirPayloadContaduria("GASTOS_DIA", fechaOperativaActiva, {
+            gastos_dia: deltaGastos,
+            gastos_dia_eliminados: deltaGastosElim.map(g => g.gasto_id)
+          });
+          const resG = await fetch(syncUrl, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(pGastos)
+          });
+          const txtG = await resG.text();
+          if (!resG.ok) throw new Error(`HTTP ${resG.status}: ${txtG}`);
+        }
+
         if (pendientes.length > 0) {
           await db.ordenes.where("orden_id").anyOf(pendientes.map(o => o.orden_id)).modify({ sync_status: 1, ghost_sent: 1 });
         }
         if (cancelaciones.length > 0) {
           await db.cancelaciones_pendientes.clear();
         }
-        alert(`Envío exitoso al Servidor (${pendientes.length} órdenes, ${cancelaciones.length} bajas).`);
-        cargarCorteDelDia();
+        if (gastosPend.length > 0) {
+          await db.gastos_dia_locales.where("gasto_id").anyOf(gastosPend.map(g => g.gasto_id)).modify({ sync_status: 1, ghost_sent: 1 });
+        }
+        if (gastosElim.length > 0) {
+          await db.gastos_dia_eliminados_pendientes.clear();
+        }
+        alert(`Envío exitoso al Servidor (${pendientes.length} órdenes, ${cancelaciones.length} bajas, ${gastosPend.length} gastos).`);
+        await cargarCorteDelDia();
+        if (esModoAdminActivo()) await renderizarContaduria();
       } catch (err) {
         const respaldo = await construirRespaldoPendientes();
         descargarBlobJSON(respaldo, `respaldo_${respaldo.batch_id}.json`);
@@ -1583,9 +1820,9 @@
         renderizarGraficaPeriodo('SEMANAL');
         renderizarGraficaProductos();
 
+        hidratarContaduriaDesdeServidor(data);
         if (esModoAdminActivo()) {
-          await renderizarEntradasContaduria();
-          actualizarBalanceContaduria();
+          await renderizarContaduria();
         }
       } catch (err) {
         alert(`No se pudo cargar la analítica: ${err.message}`);
@@ -1905,41 +2142,82 @@
       crearGraficaProductos("canvas-cont-productos-top", obtenerDatosProductos("contaduria"), "info-kilos-contaduria");
     }
 
-    // Admin authentication & accounting (Contaduría T-Account) module
-    let totalEntradasContaduria = 0;
-    let totalSalidasContaduria = 0;
-
-    const TABLAS_SALIDAS_CONTADURIA = {
-      fijos: {
-        table: () => db.contaduria_gastos_fijos,
-        conceptoId: "input-fijo-concepto",
-        montoId: "input-fijo-monto",
-        listaId: "lista-gastos-fijos",
-        subtotalId: "subtotal-gastos-fijos",
-        emptyText: "Sin gastos fijos registrados."
-      },
-      diarios: {
-        table: () => db.contaduria_gastos_diarios,
-        conceptoId: "input-diario-concepto",
-        montoId: "input-diario-monto",
-        listaId: "lista-gastos-diarios",
-        subtotalId: "subtotal-gastos-diarios",
-        emptyText: "Sin gastos del día registrados."
-      },
-      insumos: {
-        table: () => db.contaduria_inversion_insumos,
-        conceptoId: "input-insumo-concepto",
-        montoId: "input-insumo-monto",
-        listaId: "lista-inversion-insumos",
-        subtotalId: "subtotal-inversion-insumos",
-        emptyText: "Sin insumos registrados en lista de compras."
-      }
+    // Admin authentication & server-backed accounting (Contaduría) module
+    let estadoGastosFijos = {
+      sueldo_empleado: { frecuencia_unidades: 3, frecuencia_unidad_tiempo: "dias", monto: 0 },
+      renta_local: { dia_mes_pago: 1, monto: 0 }
+    };
+    let estadoListaInsumos = {
+      lista_id: null,
+      fecha_lista: null,
+      items: []
     };
 
     function escaparHTML(str) {
       return String(str).replace(/[&<>"']/g, ch => ({
         "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"
       }[ch]));
+    }
+
+    // ISO-8601 week key matching Spark WEEKOFYEAR formatting (YYYY-Www) and weekday (1=Mon..7=Sun)
+    function obtenerAnioSemanaISO(fechaStr) {
+      if (!fechaStr || !/^\d{4}-\d{2}-\d{2}$/.test(fechaStr)) return "";
+      const [y, m, d] = fechaStr.split("-").map(Number);
+      const dt = new Date(Date.UTC(y, m - 1, d));
+      const dayNum = dt.getUTCDay() || 7;
+      dt.setUTCDate(dt.getUTCDate() + 4 - dayNum);
+      const yearStart = new Date(Date.UTC(dt.getUTCFullYear(), 0, 1));
+      const weekNo = Math.ceil((((dt - yearStart) / 86400000) + 1) / 7);
+      return `${y}-W${String(weekNo).padStart(2, "0")}`;
+    }
+
+    function obtenerWeekdayISO(fechaStr) {
+      if (!fechaStr || !/^\d{4}-\d{2}-\d{2}$/.test(fechaStr)) return 1;
+      const [y, m, d] = fechaStr.split("-").map(Number);
+      const dt = new Date(Date.UTC(y, m - 1, d));
+      return dt.getUTCDay() || 7;
+    }
+
+    function obtenerDiasEnMes(anio, mes) {
+      return new Date(Date.UTC(anio, mes, 0)).getUTCDate();
+    }
+
+    function generarListaIdInsumos(fechaStr) {
+      const deviceMeta = obtenerMetadataDispositivo();
+      return `inv_${fechaStr}_${deviceMeta.device_id}_${Date.now()}`;
+    }
+
+    function hidratarContaduriaDesdeServidor(data) {
+      const cont = data?.contaduria;
+      if (!cont) return;
+
+      if (cont.gastos_fijos_actuales) {
+        const gf = cont.gastos_fijos_actuales;
+        estadoGastosFijos = {
+          sueldo_empleado: {
+            frecuencia_unidades: Math.max(1, Number(gf.sueldo_empleado?.frecuencia_unidades) || 3),
+            frecuencia_unidad_tiempo: gf.sueldo_empleado?.frecuencia_unidad_tiempo || "dias",
+            monto: Number(gf.sueldo_empleado?.monto) || 0
+          },
+          renta_local: {
+            dia_mes_pago: Math.min(31, Math.max(1, Number(gf.renta_local?.dia_mes_pago) || 1)),
+            monto: Number(gf.renta_local?.monto) || 0
+          }
+        };
+      }
+
+      if (cont.ultima_lista_insumos && cont.ultima_lista_insumos.lista_id) {
+        const ul = cont.ultima_lista_insumos;
+        estadoListaInsumos = {
+          lista_id: ul.lista_id,
+          fecha_lista: ul.fecha_lista || fechaOperativaActiva,
+          items: (ul.items || []).map(it => ({
+            item_id: it.item_id,
+            insumo: it.insumo,
+            monto: Number(it.monto) || 0
+          }))
+        };
+      }
     }
 
     function esModoAdminActivo() {
@@ -2040,14 +2318,58 @@
       });
     }
 
+    function obtenerClaveHoyParaTipo(tipo) {
+      if (tipo === "DIA") return fechaOperativaActiva;
+      if (tipo === "SEMANA") return obtenerAnioSemanaISO(fechaOperativaActiva);
+      if (tipo === "MES") return fechaOperativaActiva.slice(0, 7);
+      return fechaOperativaActiva.slice(0, 4);
+    }
+
+    function actualizarSelectoresContaduria() {
+      const tipo = document.getElementById("cont-select-tipo-periodo").value;
+      const selectClave = document.getElementById("cont-select-clave-periodo");
+      const valorPrevio = selectClave.value;
+      selectClave.innerHTML = "";
+
+      const claves = new Set();
+      claves.add(obtenerClaveHoyParaTipo(tipo));
+      (datosOroCache?.buscador_periodos || [])
+        .filter(r => r.tipo_periodo === tipo)
+        .forEach(r => claves.add(r.clave_periodo));
+
+      const ordenadas = Array.from(claves).filter(Boolean).sort().reverse();
+      ordenadas.forEach(c => {
+        const opt = document.createElement("option");
+        opt.value = c;
+        opt.innerText = c;
+        selectClave.appendChild(opt);
+      });
+      if (valorPrevio && ordenadas.includes(valorPrevio)) {
+        selectClave.value = valorPrevio;
+      }
+    }
+
     async function renderizarContaduria() {
+      await verificarCambioDeDiaAutomatico();
+      actualizarSelectoresContaduria();
       await renderizarEntradasContaduria();
       await renderizarSalidasContaduria();
-      actualizarBalanceContaduria();
+      await actualizarResumenContaduria();
+    }
+
+    function actualizarOpcionesPeriodoContaduria() {
+      actualizarSelectoresContaduria();
+      alCambiarPeriodoContaduria();
+    }
+
+    async function alCambiarPeriodoContaduria() {
+      await mostrarResumenPeriodoContaduria();
+      renderizarGraficaProductosContaduria();
+      await renderizarListaGastosDiaSalidas();
+      await actualizarResumenContaduria();
     }
 
     async function renderizarEntradasContaduria() {
-      await verificarCambioDeDiaAutomatico();
       const ordenesHoy = await db.ordenes.where("fecha_operativa").equals(fechaOperativaActiva).toArray();
       const ventaHoyLocal = ordenesHoy.reduce((acc, o) => acc + o.total, 0);
       document.getElementById("cont-badge-local-hoy").innerText = `Hoy local: $${ventaHoyLocal.toLocaleString('es-MX', {minimumFractionDigits: 2})}`;
@@ -2058,46 +2380,47 @@
       if (!datosOroCache) {
         placeholder.classList.remove("hidden");
         contenido.classList.add("hidden");
-        totalEntradasContaduria = ventaHoyLocal;
         return;
       }
 
       placeholder.classList.add("hidden");
       contenido.classList.remove("hidden");
 
-      actualizarOpcionesPeriodoConIds("cont-select-tipo-periodo", "cont-select-clave-periodo", alCambiarPeriodoContaduria);
-      crearGraficaDiaSemana("canvas-cont-dia-semana");
-      poblarSelectorHorario("cont-select-dia-horario", renderizarGraficaHorarioContaduria);
-      renderizarGraficaPeriodoContaduria("SEMANAL");
-    }
-
-    function actualizarOpcionesPeriodoContaduria() {
-      actualizarOpcionesPeriodoConIds("cont-select-tipo-periodo", "cont-select-clave-periodo", alCambiarPeriodoContaduria);
-    }
-
-    function alCambiarPeriodoContaduria() {
-      mostrarResumenPeriodoContaduria();
+      await mostrarResumenPeriodoContaduria();
       renderizarGraficaProductosContaduria();
+      crearGraficaDiaSemana("canvas-cont-dia-semana");
+      renderizarGraficaPeriodoContaduria("SEMANAL");
+      poblarSelectorHorario("cont-select-dia-horario", renderizarGraficaHorarioContaduria);
     }
 
-    function mostrarResumenPeriodoContaduria() {
+    async function mostrarResumenPeriodoContaduria() {
       const reg = obtenerRegistroPeriodo("cont-select-tipo-periodo", "cont-select-clave-periodo");
-      if (!reg) {
-        document.getElementById("cont-res-periodo-venta").innerText = "$0.00";
-        document.getElementById("cont-res-periodo-ordenes").innerText = "0";
-        document.getElementById("cont-res-periodo-personas").innerText = "0";
-        document.getElementById("cont-res-periodo-ticket").innerText = "$0.00";
-        totalEntradasContaduria = 0;
-        actualizarBalanceContaduria();
+      if (reg) {
+        document.getElementById("cont-res-periodo-venta").innerText = `$${Number(reg.venta_total).toLocaleString('es-MX', {minimumFractionDigits: 2})}`;
+        document.getElementById("cont-res-periodo-ordenes").innerText = reg.total_ordenes;
+        document.getElementById("cont-res-periodo-personas").innerText = reg.total_comensales;
+        document.getElementById("cont-res-periodo-ticket").innerText = `$${Number(reg.ticket_promedio_mesa).toFixed(2)}`;
         return;
       }
-      const venta = Number(reg.venta_total) || 0;
-      totalEntradasContaduria = venta;
-      document.getElementById("cont-res-periodo-venta").innerText = `$${venta.toLocaleString('es-MX', {minimumFractionDigits: 2})}`;
-      document.getElementById("cont-res-periodo-ordenes").innerText = reg.total_ordenes;
-      document.getElementById("cont-res-periodo-personas").innerText = reg.total_comensales;
-      document.getElementById("cont-res-periodo-ticket").innerText = `$${Number(reg.ticket_promedio_mesa).toFixed(2)}`;
-      actualizarBalanceContaduria();
+
+      const tipo = document.getElementById("cont-select-tipo-periodo").value;
+      const clave = document.getElementById("cont-select-clave-periodo").value;
+      if (clave === obtenerClaveHoyParaTipo(tipo)) {
+        const ordenesHoy = await db.ordenes.where("fecha_operativa").equals(fechaOperativaActiva).toArray();
+        const ventaLocal = ordenesHoy.reduce((acc, o) => acc + o.total, 0);
+        const personasLocal = ordenesHoy.reduce((acc, o) => acc + (o.comensales || 1), 0);
+        const ticketLocal = ordenesHoy.length > 0 ? ventaLocal / ordenesHoy.length : 0;
+        document.getElementById("cont-res-periodo-venta").innerText = `$${ventaLocal.toLocaleString('es-MX', {minimumFractionDigits: 2})}`;
+        document.getElementById("cont-res-periodo-ordenes").innerText = ordenesHoy.length;
+        document.getElementById("cont-res-periodo-personas").innerText = personasLocal;
+        document.getElementById("cont-res-periodo-ticket").innerText = `$${ticketLocal.toFixed(2)}`;
+        return;
+      }
+
+      document.getElementById("cont-res-periodo-venta").innerText = "$0.00";
+      document.getElementById("cont-res-periodo-ordenes").innerText = "0";
+      document.getElementById("cont-res-periodo-personas").innerText = "0";
+      document.getElementById("cont-res-periodo-ticket").innerText = "$0.00";
     }
 
     function renderizarGraficaHorarioContaduria() {
@@ -2108,11 +2431,10 @@
       crearGraficaPeriodo(modo, "btn-cont-graf-sem", "btn-cont-graf-men", "canvas-cont-ventas-periodo");
     }
 
-    async function agregarRegistroContaduria(tipo) {
-      const cfg = TABLAS_SALIDAS_CONTADURIA[tipo];
-      if (!cfg) return;
-      const conceptoEl = document.getElementById(cfg.conceptoId);
-      const montoEl = document.getElementById(cfg.montoId);
+    // Shared Daily Variable Expenses (Gastos del Día) used in both Cierre Hoy and Contaduría -> Salidas
+    async function agregarGastoDiaDesde(origen) {
+      const conceptoEl = document.getElementById(origen === "corte" ? "corte-gasto-concepto" : "salidas-gasto-concepto");
+      const montoEl = document.getElementById(origen === "corte" ? "corte-gasto-monto" : "salidas-gasto-monto");
       const concepto = conceptoEl.value.trim();
       const monto = parseFloat(montoEl.value);
 
@@ -2121,65 +2443,606 @@
         return;
       }
 
-      await cfg.table().add({ concepto, monto, actualizado_en: obtenerTiempoCDMX().iso_cdmx });
+      await verificarCambioDeDiaAutomatico();
+      const deviceMeta = obtenerMetadataDispositivo();
+      const t = obtenerTiempoCDMX();
+
+      await db.gastos_dia_locales.add({
+        gasto_id: `gasto_${Date.now()}_${deviceMeta.device_id}`,
+        fecha_operativa: t.fecha_operativa,
+        concepto,
+        monto,
+        creado_en: t.iso_cdmx,
+        sync_status: 0,
+        ghost_sent: 0
+      });
+
       conceptoEl.value = "";
       montoEl.value = "";
-      await renderizarSalidasContaduria();
-      actualizarBalanceContaduria();
+      await renderizarGastosDiaEnCorte();
+      if (esModoAdminActivo()) {
+        await renderizarListaGastosDiaSalidas();
+        await actualizarResumenContaduria();
+      }
     }
 
-    async function eliminarRegistroContaduria(tipo, id) {
-      const cfg = TABLAS_SALIDAS_CONTADURIA[tipo];
-      if (!cfg) return;
-      await cfg.table().delete(id);
-      await renderizarSalidasContaduria();
-      actualizarBalanceContaduria();
-    }
-
-    async function renderizarSalidasContaduria() {
-      let sumaTotalSalidas = 0;
-
-      for (const [tipo, cfg] of Object.entries(TABLAS_SALIDAS_CONTADURIA)) {
-        const registros = await cfg.table().toArray();
-        const subtotal = registros.reduce((acc, r) => acc + (Number(r.monto) || 0), 0);
-        sumaTotalSalidas += subtotal;
-
-        document.getElementById(cfg.subtotalId).innerText = `$${subtotal.toLocaleString('es-MX', {minimumFractionDigits: 2})}`;
-        const listaEl = document.getElementById(cfg.listaId);
-        listaEl.innerHTML = "";
-
-        if (registros.length === 0) {
-          listaEl.innerHTML = `<p class="text-[11px] text-slate-500 italic">${cfg.emptyText}</p>`;
-          continue;
+    async function eliminarGastoDia(gastoId) {
+      const reg = await db.gastos_dia_locales.get(gastoId);
+      if (reg) {
+        if (reg.sync_status === 0) {
+          if (!confirm(`¿Borrar gasto local "${reg.concepto}" ($${reg.monto})?`)) return;
+          await db.gastos_dia_locales.delete(gastoId);
+        } else {
+          if (!confirm(`Este gasto "${reg.concepto}" ya está en la Base.\n¿Borrarlo del balance y agendar baja para el próximo envío?`)) return;
+          await db.gastos_dia_eliminados_pendientes.put({
+            gasto_id: reg.gasto_id,
+            fecha_operativa: reg.fecha_operativa,
+            ghost_sent: 0
+          });
+          await db.gastos_dia_locales.delete(gastoId);
         }
-
-        registros.forEach(r => {
-          const row = document.createElement("div");
-          row.className = "flex justify-between items-center bg-slate-900/80 px-2.5 py-1.5 rounded-lg border border-slate-800 text-xs gap-2";
-          row.innerHTML = `
-            <span class="text-slate-200 font-semibold truncate">${escaparHTML(r.concepto)}</span>
-            <div class="flex items-center gap-2 shrink-0">
-              <span class="font-black text-red-300">$${Number(r.monto).toLocaleString('es-MX', {minimumFractionDigits: 2})}</span>
-              <button onclick="eliminarRegistroContaduria('${tipo}', ${r.id})" class="px-1.5 py-1 bg-red-500/20 text-red-300 rounded text-[11px] active:scale-90">🗑️</button>
-            </div>
-          `;
-          listaEl.appendChild(row);
+      } else {
+        if (!confirm("¿Agendar la eliminación de este gasto ya guardado en el servidor?")) return;
+        await db.gastos_dia_eliminados_pendientes.put({
+          gasto_id: gastoId,
+          fecha_operativa: fechaOperativaActiva,
+          ghost_sent: 0
         });
       }
 
-      totalSalidasContaduria = sumaTotalSalidas;
-      document.getElementById("cont-total-salidas-badge").innerText = `$${sumaTotalSalidas.toLocaleString('es-MX', {minimumFractionDigits: 2})}`;
+      await renderizarGastosDiaEnCorte();
+      if (esModoAdminActivo()) {
+        await renderizarListaGastosDiaSalidas();
+        await actualizarResumenContaduria();
+      }
     }
 
-    function actualizarBalanceContaduria() {
-      const balance = totalEntradasContaduria - totalSalidasContaduria;
-      document.getElementById("cont-resumen-entradas").innerText = `$${totalEntradasContaduria.toLocaleString('es-MX', {minimumFractionDigits: 2})}`;
-      document.getElementById("cont-resumen-salidas").innerText = `$${totalSalidasContaduria.toLocaleString('es-MX', {minimumFractionDigits: 2})}`;
+    async function renderizarGastosDiaEnCorte() {
+      const listaEl = document.getElementById("corte-lista-gastos-dia");
+      const totalEl = document.getElementById("corte-total-gastos-dia");
+      if (!listaEl || !totalEl) return;
+
+      const gastosHoy = await db.gastos_dia_locales.where("fecha_operativa").equals(fechaOperativaActiva).toArray();
+      const total = gastosHoy.reduce((acc, g) => acc + (Number(g.monto) || 0), 0);
+      totalEl.innerText = `$${total.toLocaleString('es-MX', {minimumFractionDigits: 2})}`;
+      listaEl.innerHTML = "";
+
+      if (gastosHoy.length === 0) {
+        listaEl.innerHTML = `<p class="text-[11px] text-slate-500 italic">Sin gastos del día registrados hoy.</p>`;
+        return;
+      }
+
+      gastosHoy.slice().reverse().forEach(g => {
+        const row = document.createElement("div");
+        row.className = "flex justify-between items-center bg-slate-900/80 px-2.5 py-1.5 rounded-lg border border-slate-800 text-xs gap-2";
+        row.innerHTML = `
+          <div class="min-w-0">
+            <span class="text-slate-200 font-semibold truncate block">${escaparHTML(g.concepto)}</span>
+            <span class="text-[9px] font-bold ${g.sync_status === 1 ? 'text-emerald-400' : 'text-amber-400'}">${g.sync_status === 1 ? 'En Base' : 'Local'}</span>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <span class="font-black text-red-300">$${Number(g.monto).toLocaleString('es-MX', {minimumFractionDigits: 2})}</span>
+            <button onclick="eliminarGastoDia('${escaparHTML(g.gasto_id)}')" class="px-1.5 py-1 bg-red-500/20 text-red-300 rounded text-[11px] active:scale-90">🗑️</button>
+          </div>
+        `;
+        listaEl.appendChild(row);
+      });
+    }
+
+    async function obtenerGastosDiaParaPeriodo(tipo, clave) {
+      const eliminados = new Set((await db.gastos_dia_eliminados_pendientes.toArray()).map(e => e.gasto_id));
+      const mapa = new Map();
+
+      (datosOroCache?.contaduria?.gastos_dia_detalle || []).forEach(g => {
+        if (eliminados.has(g.gasto_id)) return;
+        const coincide =
+          (tipo === "DIA" && g.fecha_operativa === clave) ||
+          (tipo === "SEMANA" && g.anio_semana === clave) ||
+          (tipo === "MES" && g.anio_mes === clave) ||
+          (tipo === "ANIO" && String(g.anio) === String(clave));
+        if (coincide) {
+          mapa.set(g.gasto_id, { ...g, origen: "Base" });
+        }
+      });
+
+      const hoy = fechaOperativaActiva;
+      const hoyCoincide =
+        (tipo === "DIA" && clave === hoy) ||
+        (tipo === "SEMANA" && clave === obtenerAnioSemanaISO(hoy)) ||
+        (tipo === "MES" && clave === hoy.slice(0, 7)) ||
+        (tipo === "ANIO" && String(clave) === hoy.slice(0, 4));
+
+      if (hoyCoincide) {
+        const locales = await db.gastos_dia_locales.where("fecha_operativa").equals(hoy).toArray();
+        locales.forEach(g => {
+          if (!eliminados.has(g.gasto_id)) {
+            mapa.set(g.gasto_id, {
+              gasto_id: g.gasto_id,
+              fecha_operativa: g.fecha_operativa,
+              concepto: g.concepto,
+              monto: Number(g.monto) || 0,
+              origen: g.sync_status === 1 ? "Base" : "Local"
+            });
+          }
+        });
+      }
+
+      return Array.from(mapa.values());
+    }
+
+    async function renderizarListaGastosDiaSalidas() {
+      const tipo = document.getElementById("cont-select-tipo-periodo").value;
+      const clave = document.getElementById("cont-select-clave-periodo").value;
+      const incluyeHoy = clave === obtenerClaveHoyParaTipo(tipo);
+      document.getElementById("salidas-gasto-dia-form").classList.toggle("hidden", !incluyeHoy);
+      document.getElementById("salidas-gasto-dia-nota").innerText = incluyeHoy
+        ? "Gastos variables de hoy; sincronizados con Cierre Hoy y el servidor."
+        : `Mostrando gastos históricos guardados en servidor para ${clave}.`;
+
+      const registros = await obtenerGastosDiaParaPeriodo(tipo, clave);
+      const total = registros.reduce((acc, g) => acc + (Number(g.monto) || 0), 0);
+      document.getElementById("subtotal-gastos-dia").innerText = `$${total.toLocaleString('es-MX', {minimumFractionDigits: 2})}`;
+
+      const listaEl = document.getElementById("lista-gastos-dia-salidas");
+      listaEl.innerHTML = "";
+      if (registros.length === 0) {
+        listaEl.innerHTML = `<p class="text-[11px] text-slate-500 italic">Sin gastos del día en este periodo.</p>`;
+        return;
+      }
+
+      registros.slice().reverse().forEach(g => {
+        const row = document.createElement("div");
+        row.className = "flex justify-between items-center bg-slate-900/80 px-2.5 py-1.5 rounded-lg border border-slate-800 text-xs gap-2";
+        row.innerHTML = `
+          <div class="min-w-0">
+            <span class="text-slate-200 font-semibold truncate block">${escaparHTML(g.concepto)}</span>
+            <span class="text-[9px] text-slate-400">${g.fecha_operativa} • ${g.origen}</span>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <span class="font-black text-red-300">$${Number(g.monto).toLocaleString('es-MX', {minimumFractionDigits: 2})}</span>
+            ${incluyeHoy ? `<button onclick="eliminarGastoDia('${escaparHTML(g.gasto_id)}')" class="px-1.5 py-1 bg-red-500/20 text-red-300 rounded text-[11px] active:scale-90">🗑️</button>` : ''}
+          </div>
+        `;
+        listaEl.appendChild(row);
+      });
+    }
+
+    // Fixed expenses (Sueldo + Renta) & Thursday-aware actuarial provision math
+    function leerInputsGastosFijos() {
+      return {
+        sueldo_empleado: {
+          frecuencia_unidades: Math.max(1, parseInt(document.getElementById("input-sueldo-frecuencia").value, 10) || 1),
+          frecuencia_unidad_tiempo: document.getElementById("select-sueldo-unidad").value || "dias",
+          monto: Math.max(0, parseFloat(document.getElementById("input-sueldo-monto").value) || 0)
+        },
+        renta_local: {
+          dia_mes_pago: Math.min(31, Math.max(1, parseInt(document.getElementById("input-renta-dia-mes").value, 10) || 1)),
+          monto: Math.max(0, parseFloat(document.getElementById("input-renta-monto").value) || 0)
+        }
+      };
+    }
+
+    function escribirInputsGastosFijos() {
+      document.getElementById("input-sueldo-frecuencia").value = estadoGastosFijos.sueldo_empleado.frecuencia_unidades;
+      document.getElementById("select-sueldo-unidad").value = estadoGastosFijos.sueldo_empleado.frecuencia_unidad_tiempo;
+      document.getElementById("input-sueldo-monto").value = estadoGastosFijos.sueldo_empleado.monto;
+      document.getElementById("input-renta-dia-mes").value = estadoGastosFijos.renta_local.dia_mes_pago;
+      document.getElementById("input-renta-monto").value = estadoGastosFijos.renta_local.monto;
+    }
+
+    function alEditarGastosFijosLocal() {
+      estadoGastosFijos = leerInputsGastosFijos();
+      actualizarResumenContaduria();
+    }
+
+    async function despacharEventoContaduria(payload) {
+      const syncUrl = localStorage.getItem("jarocho_sync_url");
+      if (!syncUrl || navigator.onLine === false) {
+        await encolarEventoContaduria(payload, payload.fecha_operativa);
+        return { encolado: true };
+      }
+      try {
+        const res = await fetch(syncUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const txt = await res.text();
+        if (!res.ok) throw new Error(`HTTP ${res.status}: ${txt}`);
+        return { encolado: false };
+      } catch (err) {
+        await encolarEventoContaduria(payload, payload.fecha_operativa);
+        return { encolado: true, error: err.message };
+      }
+    }
+
+    async function guardarGastosFijosServidor() {
+      estadoGastosFijos = leerInputsGastosFijos();
+      const btn = document.getElementById("btn-guardar-fijos");
+      btn.innerText = "⏳ Guardando...";
+      btn.disabled = true;
+
+      try {
+        const payload = await construirPayloadContaduria("GASTOS_FIJOS", fechaOperativaActiva, {
+          gastos_fijos: estadoGastosFijos
+        });
+        const r = await despacharEventoContaduria(payload);
+        if (datosOroCache?.contaduria) {
+          datosOroCache.contaduria.gastos_fijos_actuales = {
+            ...estadoGastosFijos,
+            actualizado_en: payload.enviado_en
+          };
+        }
+        await actualizarResumenContaduria();
+        alert(r.encolado
+          ? "Sin conexión: Gastos Fijos guardados en cola para enviarse automáticamente."
+          : "Gastos Fijos guardados en el Servidor.");
+      } finally {
+        btn.innerText = "💾 Guardar Gastos Fijos";
+        btn.disabled = false;
+      }
+    }
+
+    // Weekly Supply Investment (Inversión de Insumos)
+    function inicializarListaInsumosSiVacia() {
+      if (!estadoListaInsumos.fecha_lista) {
+        estadoListaInsumos.fecha_lista = fechaOperativaActiva;
+      }
+      if (!estadoListaInsumos.lista_id) {
+        estadoListaInsumos.lista_id = generarListaIdInsumos(estadoListaInsumos.fecha_lista);
+      }
+      document.getElementById("input-insumo-fecha").value = estadoListaInsumos.fecha_lista;
+    }
+
+    async function nuevaListaInsumos() {
+      if (estadoListaInsumos.items.length > 0 && !confirm("¿Iniciar una nueva lista semanal de insumos? La lista activa se limpiará para la nueva fecha.")) {
+        return;
+      }
+      const fechaInput = document.getElementById("input-insumo-fecha").value || fechaOperativaActiva;
+      estadoListaInsumos = {
+        lista_id: generarListaIdInsumos(fechaInput),
+        fecha_lista: fechaInput,
+        items: []
+      };
+      renderizarListaInsumos();
+      await actualizarResumenContaduria();
+    }
+
+    async function cambiarFechaListaInsumos() {
+      const nuevaFecha = document.getElementById("input-insumo-fecha").value || fechaOperativaActiva;
+      if (estadoListaInsumos.fecha_lista && estadoListaInsumos.fecha_lista !== nuevaFecha && estadoListaInsumos.items.length > 0) {
+        if (confirm(`Cambiaste la fecha a ${nuevaFecha}. ¿Limpiar los insumos actuales para iniciar una lista nueva en esa fecha?`)) {
+          estadoListaInsumos.items = [];
+        }
+      }
+      estadoListaInsumos.fecha_lista = nuevaFecha;
+      estadoListaInsumos.lista_id = generarListaIdInsumos(nuevaFecha);
+      renderizarListaInsumos();
+      await actualizarResumenContaduria();
+    }
+
+    async function agregarItemInsumoLocal() {
+      inicializarListaInsumosSiVacia();
+      const conceptoEl = document.getElementById("input-insumo-concepto");
+      const montoEl = document.getElementById("input-insumo-monto");
+      const insumo = conceptoEl.value.trim();
+      const monto = parseFloat(montoEl.value);
+
+      if (!insumo || Number.isNaN(monto) || monto <= 0) {
+        alert("Ingresa el nombre del insumo y una cantidad monetaria válida.");
+        return;
+      }
+
+      estadoListaInsumos.items.push({
+        item_id: `item_${Date.now()}_${Math.random().toString(16).slice(2, 6)}`,
+        insumo,
+        monto
+      });
+      conceptoEl.value = "";
+      montoEl.value = "";
+      renderizarListaInsumos();
+      await actualizarResumenContaduria();
+    }
+
+    async function eliminarItemInsumoLocal(itemId) {
+      estadoListaInsumos.items = estadoListaInsumos.items.filter(it => it.item_id !== itemId);
+      renderizarListaInsumos();
+      await actualizarResumenContaduria();
+    }
+
+    async function guardarListaInsumosServidor() {
+      inicializarListaInsumosSiVacia();
+      const btn = document.getElementById("btn-guardar-insumos");
+      btn.innerText = "⏳";
+      btn.disabled = true;
+
+      try {
+        const fechaLista = document.getElementById("input-insumo-fecha").value || fechaOperativaActiva;
+        estadoListaInsumos.fecha_lista = fechaLista;
+        if (!estadoListaInsumos.lista_id) {
+          estadoListaInsumos.lista_id = generarListaIdInsumos(fechaLista);
+        }
+
+        const payload = await construirPayloadContaduria("INVERSION_INSUMOS", fechaLista, {
+          inversion_insumos: {
+            lista_id: estadoListaInsumos.lista_id,
+            fecha_lista: fechaLista,
+            items: estadoListaInsumos.items
+          }
+        });
+        const r = await despacharEventoContaduria(payload);
+
+        if (datosOroCache?.contaduria) {
+          datosOroCache.contaduria.ultima_lista_insumos = payload.inversion_insumos;
+          const hist = datosOroCache.contaduria.inversion_listas_historico || [];
+          const idx = hist.findIndex(x => x.lista_id === estadoListaInsumos.lista_id);
+          const totalLista = estadoListaInsumos.items.reduce((a, b) => a + b.monto, 0);
+          const registroHist = {
+            lista_id: estadoListaInsumos.lista_id,
+            fecha_lista: fechaLista,
+            anio: parseInt(fechaLista.slice(0, 4), 10),
+            anio_mes: fechaLista.slice(0, 7),
+            anio_semana: obtenerAnioSemanaISO(fechaLista),
+            total_lista: totalLista,
+            items: [...estadoListaInsumos.items]
+          };
+          if (idx >= 0) hist[idx] = registroHist;
+          else hist.unshift(registroHist);
+          datosOroCache.contaduria.inversion_listas_historico = hist;
+        }
+
+        await actualizarResumenContaduria();
+        alert(r.encolado
+          ? "Sin conexión: Lista de insumos guardada en cola para enviarse automáticamente."
+          : "Lista semanal de insumos guardada en el Servidor.");
+      } finally {
+        btn.innerText = "💾 Guardar";
+        btn.disabled = false;
+      }
+    }
+
+    function renderizarListaInsumos() {
+      inicializarListaInsumosSiVacia();
+      const listaEl = document.getElementById("lista-inversion-insumos");
+      const subtotal = estadoListaInsumos.items.reduce((acc, it) => acc + (Number(it.monto) || 0), 0);
+      document.getElementById("subtotal-inversion-insumos").innerText = `$${subtotal.toLocaleString('es-MX', {minimumFractionDigits: 2})}`;
+
+      listaEl.innerHTML = "";
+      if (estadoListaInsumos.items.length === 0) {
+        listaEl.innerHTML = `<p class="text-[11px] text-slate-500 italic">Sin insumos registrados en la lista (${estadoListaInsumos.fecha_lista}).</p>`;
+        return;
+      }
+
+      estadoListaInsumos.items.forEach(it => {
+        const row = document.createElement("div");
+        row.className = "flex justify-between items-center bg-slate-900/80 px-2.5 py-1.5 rounded-lg border border-slate-800 text-xs gap-2";
+        row.innerHTML = `
+          <span class="text-slate-200 font-semibold truncate">${escaparHTML(it.insumo)}</span>
+          <div class="flex items-center gap-2 shrink-0">
+            <span class="font-black text-amber-300">$${Number(it.monto).toLocaleString('es-MX', {minimumFractionDigits: 2})}</span>
+            <button onclick="eliminarItemInsumoLocal('${escaparHTML(it.item_id)}')" class="px-1.5 py-1 bg-red-500/20 text-red-300 rounded text-[11px] active:scale-90">🗑️</button>
+          </div>
+        `;
+        listaEl.appendChild(row);
+      });
+    }
+
+    async function renderizarSalidasContaduria() {
+      escribirInputsGastosFijos();
+      renderizarListaInsumos();
+      await renderizarListaGastosDiaSalidas();
+    }
+
+    // Detects whether a given ISO week includes any worked Thursday (server or today's local orders)
+    async function seTrabajoJuevesEnSemana(anioSemana) {
+      if (!anioSemana) return false;
+      const semanasJueves = datosOroCache?.contaduria?.jueves_trabajados?.semanas || [];
+      if (semanasJueves.includes(anioSemana)) return true;
+
+      const regSem = (datosOroCache?.buscador_periodos || []).find(r => r.tipo_periodo === "SEMANA" && r.clave_periodo === anioSemana);
+      if (regSem && Number(regSem.trabajo_jueves) === 1) return true;
+
+      if (obtenerWeekdayISO(fechaOperativaActiva) === 4 && obtenerAnioSemanaISO(fechaOperativaActiva) === anioSemana) {
+        const cantHoy = await db.ordenes.where("fecha_operativa").equals(fechaOperativaActiva).count();
+        if (cantHoy > 0) return true;
+      }
+      return false;
+    }
+
+    async function calcularProvisionSueldo(tipo, clave, sueldoCfg) {
+      const monto = Number(sueldoCfg?.monto) || 0;
+      const freq = Math.max(1, Number(sueldoCfg?.frecuencia_unidades) || 1);
+      const unidad = sueldoCfg?.frecuencia_unidad_tiempo || "dias";
+      if (monto <= 0) return { monto: 0, detalle: "Sin sueldo configurado" };
+
+      if (tipo === "DIA") {
+        const wd = obtenerWeekdayISO(clave);
+        const semKey = obtenerAnioSemanaISO(clave);
+        const trabJueves = await seTrabajoJuevesEnSemana(semKey);
+
+        if (unidad === "dias") {
+          if (wd === 4 && !trabJueves) {
+            return { monto: 0, detalle: "Jueves sin actividad: $0.00 de ahorro hoy" };
+          }
+          if (wd === 4 && trabJueves) {
+            const cicloExt = freq + 1;
+            const diario = monto / cicloExt;
+            return { monto: diario, detalle: `Jueves trabajado: se paga al siguiente corte ($${diario.toFixed(2)}/día en ${cicloExt}d)` };
+          }
+          if (wd >= 5 && trabJueves) {
+            const cicloExt = freq + 1;
+            const diario = monto / cicloExt;
+            return { monto: diario, detalle: `Ciclo con jueves trabajado (${cicloExt}d): $${diario.toFixed(2)}/día` };
+          }
+          const diario = monto / freq;
+          const pos = wd <= 3 ? ((wd - 1) % freq) + 1 : ((wd - 5) % freq) + 1;
+          return { monto: diario, detalle: `Ahorro día ${pos}/${freq}: $${diario.toFixed(2)} para corte de $${monto.toFixed(0)}` };
+        }
+        if (unidad === "semanas") {
+          const diasOp = trabJueves ? 7 : 6;
+          const diario = monto / (freq * diasOp);
+          return { monto: diario, detalle: `Ahorro diario (${diasOp}d op.): $${diario.toFixed(2)}/día` };
+        }
+        const diarioMes = monto / (freq * 26);
+        return { monto: diarioMes, detalle: `Prorrateo sueldo mensual: $${diarioMes.toFixed(2)}/día` };
+      }
+
+      if (tipo === "SEMANA") {
+        const sem = unidad === "dias" ? monto * (6 / freq) : (unidad === "semanas" ? monto / freq : monto / (freq * 4.33));
+        return { monto: sem, detalle: `Provisión semanal estándar: $${sem.toFixed(2)}` };
+      }
+      if (tipo === "MES") {
+        const mes = unidad === "dias" ? monto * (26 / freq) : (unidad === "semanas" ? monto * (4.33 / freq) : monto / freq);
+        return { monto: mes, detalle: `Provisión mensual estándar: $${mes.toFixed(2)}` };
+      }
+      const mesBase = unidad === "dias" ? monto * (26 / freq) : (unidad === "semanas" ? monto * (4.33 / freq) : monto / freq);
+      return { monto: mesBase * 12, detalle: `Provisión anual estimada: $${(mesBase * 12).toFixed(2)}` };
+    }
+
+    function calcularProvisionRenta(tipo, clave, rentaCfg) {
+      const monto = Number(rentaCfg?.monto) || 0;
+      const diaPago = Math.min(31, Math.max(1, Number(rentaCfg?.dia_mes_pago) || 1));
+      if (monto <= 0) return { monto: 0, detalle: "Sin renta configurada" };
+
+      let anio = parseInt(fechaOperativaActiva.slice(0, 4), 10);
+      let mes = parseInt(fechaOperativaActiva.slice(5, 7), 10);
+      let dia = parseInt(fechaOperativaActiva.slice(8, 10), 10);
+      if (tipo === "DIA" && /^\d{4}-\d{2}-\d{2}$/.test(clave)) {
+        [anio, mes, dia] = clave.split("-").map(Number);
+      } else if (tipo === "MES" && /^\d{4}-\d{2}$/.test(clave)) {
+        [anio, mes] = clave.split("-").map(Number);
+      } else if (tipo === "ANIO" && /^\d{4}$/.test(clave)) {
+        anio = parseInt(clave, 10);
+      }
+      const diasMes = obtenerDiasEnMes(anio, mes);
+
+      if (tipo === "DIA") {
+        const diario = monto / diasMes;
+        const diaObjetivo = Math.min(diaPago, diasMes);
+        const faltan = dia <= diaObjetivo ? (diaObjetivo - dia) : (diasMes - dia + diaObjetivo);
+        return { monto: diario, detalle: `Ahorrar $${diario.toFixed(2)}/día • Faltan ${faltan}d (día ${diaPago})` };
+      }
+      if (tipo === "SEMANA") {
+        const semanal = (monto / diasMes) * 7;
+        return { monto: semanal, detalle: `Ahorro semanal renta (día ${diaPago}): $${semanal.toFixed(2)}` };
+      }
+      if (tipo === "MES") {
+        return { monto, detalle: `Pago mensual el día ${diaPago} ($${monto.toFixed(2)})` };
+      }
+      return { monto: monto * 12, detalle: `Renta anual (12 meses): $${(monto * 12).toFixed(2)}` };
+    }
+
+    function obtenerListasInsumosCombinadas() {
+      const hist = (datosOroCache?.contaduria?.inversion_listas_historico || []).map(x => ({ ...x }));
+      if (estadoListaInsumos.lista_id && estadoListaInsumos.fecha_lista) {
+        const totalAct = estadoListaInsumos.items.reduce((a, b) => a + (Number(b.monto) || 0), 0);
+        const objLocal = {
+          lista_id: estadoListaInsumos.lista_id,
+          fecha_lista: estadoListaInsumos.fecha_lista,
+          anio: parseInt(estadoListaInsumos.fecha_lista.slice(0, 4), 10),
+          anio_mes: estadoListaInsumos.fecha_lista.slice(0, 7),
+          anio_semana: obtenerAnioSemanaISO(estadoListaInsumos.fecha_lista),
+          total_lista: totalAct,
+          items: estadoListaInsumos.items
+        };
+        const idx = hist.findIndex(x => x.lista_id === objLocal.lista_id);
+        if (idx >= 0) hist[idx] = objLocal;
+        else hist.unshift(objLocal);
+      }
+      return hist;
+    }
+
+    async function actualizarResumenContaduria() {
+      const tipo = document.getElementById("cont-select-tipo-periodo").value;
+      const clave = document.getElementById("cont-select-clave-periodo").value;
+      if (!clave) return;
+
+      // 1. Entradas (Assets)
+      const regPeriodo = obtenerRegistroPeriodo("cont-select-tipo-periodo", "cont-select-clave-periodo");
+      const ordenesHoy = await db.ordenes.where("fecha_operativa").equals(fechaOperativaActiva).toArray();
+      const ventaHoyLocal = ordenesHoy.reduce((acc, o) => acc + o.total, 0);
+
+      let entradas = 0;
+      let detEntradas = `Periodo ${clave}`;
+      if (regPeriodo) {
+        entradas = Number(regPeriodo.venta_total) || 0;
+        detEntradas = `${regPeriodo.total_ordenes} cuentas (${clave})`;
+      } else if (clave === obtenerClaveHoyParaTipo(tipo)) {
+        entradas = ventaHoyLocal;
+        detEntradas = `${ordenesHoy.length} cuentas locales de hoy`;
+      }
+
+      // 2. Daily Variable Expenses + Weekly Supply Investment (Amortized on DIA, full on SEMANA/MES/ANIO)
+      const gastosPeriodo = await obtenerGastosDiaParaPeriodo(tipo, clave);
+      const totalGastosDia = gastosPeriodo.reduce((acc, g) => acc + (Number(g.monto) || 0), 0);
+      const listas = obtenerListasInsumosCombinadas();
+
+      let semanaRef = clave;
+      if (tipo === "DIA") semanaRef = obtenerAnioSemanaISO(clave);
+      else if (tipo === "MES" || tipo === "ANIO") semanaRef = obtenerAnioSemanaISO(fechaOperativaActiva);
+
+      const listasSemana = listas.filter(l => l.anio_semana === semanaRef);
+      const totalInsumosSemana = listasSemana.reduce((acc, l) => acc + (Number(l.total_lista) || 0), 0);
+      const trabJuevesSem = await seTrabajoJuevesEnSemana(semanaRef);
+      const diasOpSemana = trabJuevesSem ? 7 : 6;
+
+      let insumosPeriodo = 0;
+      let detPasivos = "";
+      if (tipo === "DIA") {
+        insumosPeriodo = totalInsumosSemana / diasOpSemana;
+        detPasivos = `Gastos: $${totalGastosDia.toFixed(0)} + Insumos/${diasOpSemana}d: $${insumosPeriodo.toFixed(0)}`;
+      } else if (tipo === "SEMANA") {
+        insumosPeriodo = totalInsumosSemana;
+        detPasivos = `Gastos: $${totalGastosDia.toFixed(0)} + Insumos sem: $${insumosPeriodo.toFixed(0)}`;
+      } else if (tipo === "MES") {
+        insumosPeriodo = listas.filter(l => l.anio_mes === clave).reduce((a, l) => a + (Number(l.total_lista) || 0), 0);
+        detPasivos = `Gastos: $${totalGastosDia.toFixed(0)} + Insumos mes: $${insumosPeriodo.toFixed(0)}`;
+      } else {
+        insumosPeriodo = listas.filter(l => String(l.anio) === String(clave)).reduce((a, l) => a + (Number(l.total_lista) || 0), 0);
+        detPasivos = `Gastos: $${totalGastosDia.toFixed(0)} + Insumos año: $${insumosPeriodo.toFixed(0)}`;
+      }
+
+      const pasivosPeriodo = totalGastosDia + insumosPeriodo;
+
+      // 3. Weekly Investment Carryover ("Arrastrando") vs cumulative sales of that week
+      const regSem = (datosOroCache?.buscador_periodos || []).find(r => r.tipo_periodo === "SEMANA" && r.clave_periodo === semanaRef);
+      let ventaSemanaAcum = regSem ? (Number(regSem.venta_total) || 0) : 0;
+      if (!regSem && semanaRef === obtenerAnioSemanaISO(fechaOperativaActiva)) {
+        ventaSemanaAcum = ventaHoyLocal;
+      }
+      const restanteInsumos = Math.max(0, totalInsumosSemana - ventaSemanaAcum);
+
+      // 4. Fixed Provisions (Sueldo + Renta)
+      const provSueldo = await calcularProvisionSueldo(tipo, clave, estadoGastosFijos.sueldo_empleado);
+      const provRenta = calcularProvisionRenta(tipo, clave, estadoGastosFijos.renta_local);
+      const ahorroFijoTotal = provSueldo.monto + provRenta.monto;
+
+      document.getElementById("nota-ahorro-sueldo").innerText = provSueldo.detalle;
+      document.getElementById("nota-ahorro-renta").innerText = provRenta.detalle;
+      document.getElementById("subtotal-gastos-fijos-prov").innerText = `$${ahorroFijoTotal.toLocaleString('es-MX', {minimumFractionDigits: 2})}`;
+
+      // 5. Net Balance
+      const balanceNeto = entradas - pasivosPeriodo - ahorroFijoTotal;
+
+      document.getElementById("cont-resumen-entradas").innerText = `$${entradas.toLocaleString('es-MX', {minimumFractionDigits: 2})}`;
+      document.getElementById("cont-resumen-entradas-det").innerText = detEntradas;
+
+      document.getElementById("cont-resumen-pasivos-periodo").innerText = `$${pasivosPeriodo.toLocaleString('es-MX', {minimumFractionDigits: 2})}`;
+      document.getElementById("cont-resumen-pasivos-det").innerText = detPasivos;
+
+      document.getElementById("cont-resumen-arrastre").innerText = `$${totalInsumosSemana.toLocaleString('es-MX', {minimumFractionDigits: 2})}`;
+      document.getElementById("cont-resumen-arrastre-det").innerText = totalInsumosSemana > 0
+        ? (restanteInsumos > 0 ? `Falta cubrir: $${restanteInsumos.toFixed(0)} (${semanaRef})` : `Cubierto en ${semanaRef}`)
+        : `Sin insumos en ${semanaRef}`;
+
+      document.getElementById("cont-resumen-ahorro").innerText = `$${ahorroFijoTotal.toLocaleString('es-MX', {minimumFractionDigits: 2})}`;
+      document.getElementById("cont-resumen-ahorro-det").innerText = `Sueldo: $${provSueldo.monto.toFixed(0)} • Renta: $${provRenta.monto.toFixed(0)}`;
+
       const balEl = document.getElementById("cont-resumen-balance");
-      balEl.innerText = `${balance < 0 ? '-' : ''}$${Math.abs(balance).toLocaleString('es-MX', {minimumFractionDigits: 2})}`;
-      balEl.className = balance >= 0
-        ? "text-sm sm:text-base font-black text-emerald-400"
-        : "text-sm sm:text-base font-black text-red-400";
+      balEl.innerText = `${balanceNeto < 0 ? '-' : ''}$${Math.abs(balanceNeto).toLocaleString('es-MX', {minimumFractionDigits: 2})}`;
+      balEl.className = balanceNeto >= 0
+        ? "text-base sm:text-lg font-black text-emerald-400 shrink-0"
+        : "text-base sm:text-lg font-black text-red-400 shrink-0";
     }
 
     // Switches between POS floor map, daily closeout, Gold analytics, and admin accounting tabs
