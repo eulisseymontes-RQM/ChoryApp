@@ -60,13 +60,14 @@
       </div>
 
       <div class="flex-1 border-2 border-slate-700/80 rounded-2xl bg-slate-900/50 p-3 grid grid-rows-6 grid-cols-2 gap-2.5 relative shadow-inner">
-        <div class="col-span-2 row-span-1 flex justify-center items-stretch gap-3 px-4 pb-1 border-b border-dashed border-slate-800">
-          <div id="slot-llevar-1" class="w-1/2 max-w-[150px] flex"></div>
-          <div id="slot-llevar-2" class="w-1/2 max-w-[150px] flex"></div>
+        <div class="col-span-2 row-span-1 grid grid-cols-3 gap-2 px-1 pb-1 border-b border-dashed border-slate-800">
+          <div id="slot-llevar-1" class="flex min-w-0"></div>
+          <div id="slot-llevar-2" class="flex min-w-0"></div>
+          <div id="slot-llevar-3" class="flex min-w-0"></div>
         </div>
 
         <div class="col-start-1 row-start-2 flex items-center justify-center pointer-events-none">
-          <span class="text-[10px] uppercase tracking-widest text-slate-700 font-bold">Pasillo</span>
+          <span class="text-[10px] uppercase tracking-widest text-slate-700 font-bold">Chory</span>
         </div>
         <div id="slot-mesa-1" class="col-start-2 row-start-2 flex"></div>
 
@@ -100,7 +101,7 @@
             </div>
           </div>
 
-          <div class="flex items-center gap-1.5">
+          <div id="bloque-comensales-mesa" class="flex items-center gap-1.5">
             <span class="text-[11px] font-bold text-slate-300">Pers:</span>
             <div class="flex items-center bg-slate-900 rounded-lg border border-slate-700 px-1.5 py-0.5 gap-2">
               <button onclick="ajustarComensales(-1)" class="w-6 h-6 bg-slate-800 rounded text-base font-black text-brand-accent flex items-center justify-center active:scale-90">-</button>
@@ -794,6 +795,7 @@
     const UBICACIONES_MAPA = [
       { id: "Llevar 1", slot: "slot-llevar-1", etiqueta: "🥡 Llevar 1" },
       { id: "Llevar 2", slot: "slot-llevar-2", etiqueta: "🥡 Llevar 2" },
+      { id: "Llevar 3", slot: "slot-llevar-3", etiqueta: "🥡 Llevar 3" },
       { id: "Mesa 1", slot: "slot-mesa-1", etiqueta: "Mesa 1" },
       { id: "Mesa 2", slot: "slot-mesa-2", etiqueta: "Mesa 2" },
       { id: "Mesa 3", slot: "slot-mesa-3", etiqueta: "Mesa 3" },
@@ -906,11 +908,13 @@
           ? "bg-amber-500/20 border-brand-accent text-white"
           : "bg-brand-card/90 border-slate-700/80 text-slate-400";
 
+        const esParaLlevar = ub.id.startsWith("Llevar");
+
         contenedor.innerHTML = `
           <button onclick="abrirOrdenDeMesa('${ub.id}')" class="w-full h-full rounded-2xl border-2 p-2 flex flex-col justify-between transition active:scale-95 shadow-md ${clases}">
-            <div class="flex justify-between items-center w-full">
-              <span class="font-black text-xs sm:text-sm ${ocupada ? 'text-brand-accent' : 'text-slate-300'}">${ub.etiqueta}</span>
-              ${ocupada ? `<span class="text-[10px] bg-slate-900/90 px-1.5 py-0.5 rounded text-slate-200 font-bold">👥 ${m.comensales}</span>` : ''}
+            <div class="flex justify-between items-center w-full gap-1">
+              <span class="font-black text-xs sm:text-sm truncate ${ocupada ? 'text-brand-accent' : 'text-slate-300'}">${ub.etiqueta}</span>
+              ${ocupada && !esParaLlevar ? `<span class="text-[10px] bg-slate-900/90 px-1.5 py-0.5 rounded text-slate-200 font-bold shrink-0">👥 ${m.comensales}</span>` : ''}
             </div>
             <div class="text-right w-full">
               <span class="font-black ${ocupada ? 'text-base sm:text-lg text-emerald-400' : 'text-[11px] text-slate-500 uppercase'}">
@@ -1049,6 +1053,7 @@
       document.getElementById("titulo-mesa-actual").innerText = mesaActual;
       document.getElementById("subtitulo-mesa").innerText = mesaActual;
       document.getElementById("label-comensales").innerText = m.comensales;
+      document.getElementById("bloque-comensales-mesa").classList.toggle("hidden", mesaActual.startsWith("Llevar"));
       document.getElementById("hora-apertura-label").innerText = m.fecha_apertura ? `Abierta ${m.hora_apertura_corta || ''}` : "Mesa libre";
 
       const contenedor = document.getElementById("lista-carrito");
