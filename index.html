@@ -570,6 +570,36 @@
     </div>
   </div>
 
+  <!-- Modal: diner count verification when closing a single-diner order over 140 MXN -->
+  <div id="modal-verificar-comensales" class="fixed inset-0 bg-black/85 hidden items-center justify-center p-4 z-[60]">
+    <div class="bg-brand-card border border-slate-700 rounded-2xl w-full max-w-xs p-4 space-y-4 shadow-2xl">
+      <div class="text-center space-y-1 border-b border-slate-700 pb-3">
+        <h3 class="font-black text-lg leading-snug text-brand-accent">¿Se eligió correctamente 1 comensal?</h3>
+        <p id="verificar-comensales-resumen" class="text-xs text-slate-400 font-semibold">Mesa 1 • Total: $0.00</p>
+      </div>
+
+      <div class="bg-slate-900 p-3 rounded-xl border border-slate-800 space-y-2.5">
+        <label for="input-verificar-comensales" class="text-xs font-bold text-slate-200 uppercase tracking-wide block text-center">
+          Número de comensales
+        </label>
+        <div class="grid grid-cols-4 gap-2 items-center w-full">
+          <button type="button" onclick="ajustarComensalesVerificacion(-1)" class="col-span-1 h-11 bg-slate-800 rounded-xl font-black text-xl text-brand-accent border border-slate-700 active:scale-95 flex items-center justify-center">-</button>
+          <input type="number" min="1" step="1" inputmode="numeric" id="input-verificar-comensales" value="1" class="col-span-2 w-full min-w-0 bg-slate-950 border border-slate-700 rounded-xl h-11 text-center font-black text-xl text-white focus:outline-none focus:border-brand-accent">
+          <button type="button" onclick="ajustarComensalesVerificacion(1)" class="col-span-1 h-11 bg-slate-800 rounded-xl font-black text-xl text-brand-accent border border-slate-700 active:scale-95 flex items-center justify-center">+</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5">
+        <button type="button" onclick="cerrarModalVerificarComensales()" class="py-3 bg-slate-700 text-slate-100 font-bold rounded-xl text-sm active:scale-95 transition">
+          Retroceder
+        </button>
+        <button type="button" onclick="confirmarComensalesYCerrarCuenta()" class="py-3 bg-emerald-500 text-slate-950 font-black rounded-xl text-sm shadow-lg active:scale-95 transition">
+          Confirmar
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- Modal: closed order itemized detail -->
   <div id="modal-detalle-orden" class="fixed inset-0 bg-black/80 hidden items-center justify-center p-4 z-50" onclick="cerrarModalDetalleOrden()">
     <div class="bg-brand-card border border-slate-700 rounded-2xl w-full max-w-sm p-4 space-y-3 shadow-2xl" onclick="event.stopPropagation()">
@@ -658,11 +688,13 @@
       window.addEventListener("popstate", () => {
         window.history.pushState({ lock: true }, "", window.location.href);
 
+        const mVerificarComensales = document.getElementById("modal-verificar-comensales");
         const mDetalle = document.getElementById("modal-detalle-orden");
         const mKilo = document.getElementById("modal-kilo");
         const mCobro = document.getElementById("modal-cobro");
         const mAdmin = document.getElementById("modal-admin-login");
 
+        if (!mVerificarComensales.classList.contains("hidden")) { cerrarModalVerificarComensales(); return; }
         if (!mAdmin.classList.contains("hidden")) { cerrarModalAdmin(); return; }
         if (!mDetalle.classList.contains("hidden")) { cerrarModalDetalleOrden(); return; }
         if (!mKilo.classList.contains("hidden")) { cerrarModalKilo(); return; }
@@ -1090,7 +1122,39 @@
       }
     }
 
-    async function ejecutarCierreDefinitivo() {
+    function abrirModalVerificarComensales(total) {
+      document.getElementById("verificar-comensales-resumen").innerText = `${mesaActual} • Total: $${total.toFixed(2)}`;
+      document.getElementById("input-verificar-comensales").value = estadoMesas[mesaActual]?.comensales || 1;
+      document.getElementById("modal-verificar-comensales").classList.replace("hidden", "flex");
+    }
+
+    function cerrarModalVerificarComensales() {
+      document.getElementById("modal-verificar-comensales").classList.replace("flex", "hidden");
+    }
+
+    function ajustarComensalesVerificacion(delta) {
+      const input = document.getElementById("input-verificar-comensales");
+      const actual = parseInt(input.value, 10) || 1;
+      input.value = Math.max(1, actual + delta);
+    }
+
+    async function confirmarComensalesYCerrarCuenta() {
+      const input = document.getElementById("input-verificar-comensales");
+      const valor = Math.max(1, parseInt(input.value, 10) || 1);
+      estadoMesas[mesaActual].comensales = valor;
+      await persistirMesaActual();
+      cerrarModalVerificarComensales();
+      await ejecutarCierreDefinitivo(true);
+    }
+
+    async function ejecutarCierreDefinitivo(verificacionComensalesAprobada = false) {
+      const mActual = estadoMesas[mesaActual];
+      const totalActual = calcularTotalMesa(mesaActual);
+      if (!verificacionComensalesAprobada && totalActual > 140 && mActual.comensales === 1) {
+        abrirModalVerificarComensales(totalActual);
+        return;
+      }
+
       await verificarCambioDeDiaAutomatico();
       const m = estadoMesas[mesaActual];
       const total = calcularTotalMesa(mesaActual);
