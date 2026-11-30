@@ -27,28 +27,30 @@
     input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
   </style>
 </head>
-<body class="bg-brand-dark text-brand-text flex flex-col h-screen overflow-hidden font-sans">
+<body class="bg-brand-dark text-brand-text flex flex-col h-[100dvh] overflow-hidden font-sans">
 
   <!-- Top navigation header and device configuration trigger -->
-  <header class="bg-brand-card px-3 py-2 border-b border-slate-700 flex justify-between items-center shrink-0">
-    <div class="flex items-center gap-2" onclick="configurarDispositivo()">
-      <img src="./pwa/icon.png" alt="Logo" onerror="this.style.display='none'" class="w-8 h-8 rounded-lg object-cover border border-brand-accent">
-      <div class="cursor-pointer">
-        <h1 class="font-black text-sm tracking-wide text-brand-accent leading-none">EL JAROCHO</h1>
-        <p id="label-device-header" class="text-[10px] text-emerald-400 font-mono mt-0.5">ID: ...</p>
+  <header class="bg-brand-card px-3 py-2 border-b border-slate-700 flex flex-col gap-2 shrink-0">
+    <div class="flex justify-between items-center gap-2">
+      <div class="flex items-center gap-2 min-w-0 flex-1" onclick="configurarDispositivo()">
+        <img src="./pwa/icon.png" alt="Logo" onerror="this.style.display='none'" class="w-8 h-8 rounded-lg object-cover border border-brand-accent shrink-0">
+        <div class="cursor-pointer min-w-0">
+          <h1 class="font-black text-sm tracking-wide text-brand-accent leading-none">EL JAROCHO</h1>
+          <p id="label-device-header" class="text-[10px] text-emerald-400 font-mono mt-0.5 truncate">ID: ...</p>
+        </div>
       </div>
+      <button onclick="alternarModoAdmin()" id="btn-admin-mode" title="Modo Administrador" class="shrink-0 px-2.5 py-1.5 text-xs font-bold rounded-lg bg-slate-800 border border-slate-700 text-slate-300 transition">🔒</button>
     </div>
-    <div class="flex items-center gap-1.5">
-      <button onclick="irAMapaMesas()" id="btn-tab-comanda" class="px-2.5 py-1.5 text-xs font-bold rounded-lg bg-brand-accent text-slate-900 transition">Mesas</button>
-      <button onclick="cambiarVista('corte')" id="btn-tab-corte" class="px-2.5 py-1.5 text-xs font-bold rounded-lg bg-slate-800 text-slate-300 transition">Cierre Hoy</button>
-      <button onclick="cambiarVista('analitica')" id="btn-tab-analitica" class="px-2.5 py-1.5 text-xs font-bold rounded-lg bg-slate-800 text-slate-300 transition">Analítica</button>
-      <button onclick="cambiarVista('contaduria')" id="btn-tab-contaduria" class="hidden px-2.5 py-1.5 text-xs font-bold rounded-lg bg-slate-800 text-slate-300 transition">Contaduría</button>
-      <button onclick="alternarModoAdmin()" id="btn-admin-mode" title="Modo Administrador" class="px-2 py-1.5 text-xs font-bold rounded-lg bg-slate-800 border border-slate-700 text-slate-300 transition">🔒</button>
-    </div>
+    <nav class="flex items-center gap-1.5 w-full">
+      <button onclick="irAMapaMesas()" id="btn-tab-comanda" class="flex-1 py-1.5 px-2 text-xs font-bold rounded-lg text-center truncate bg-brand-accent text-slate-900 transition">Mesas</button>
+      <button onclick="cambiarVista('corte')" id="btn-tab-corte" class="flex-1 py-1.5 px-2 text-xs font-bold rounded-lg text-center truncate bg-slate-800 text-slate-300 transition">Cierre Hoy</button>
+      <button onclick="cambiarVista('analitica')" id="btn-tab-analitica" class="flex-1 py-1.5 px-2 text-xs font-bold rounded-lg text-center truncate bg-slate-800 text-slate-300 transition">Analítica</button>
+      <button onclick="cambiarVista('contaduria')" id="btn-tab-contaduria" class="hidden flex-1 py-1.5 px-2 text-xs font-bold rounded-lg text-center truncate bg-slate-800 text-slate-300 transition">Contaduría</button>
+    </nav>
   </header>
 
   <!-- Main POS view: dining room floor map and active table order -->
-  <main id="vista-comanda" class="flex-1 flex flex-col overflow-hidden">
+  <main id="vista-comanda" class="flex-1 min-h-0 flex flex-col overflow-hidden">
 
     <!-- Subview: 2D dining room and takeout floor map -->
     <section id="subvista-mapa-salon" class="flex-1 flex flex-col p-3 overflow-hidden">
@@ -133,7 +135,7 @@
   </main>
 
   <!-- Daily closeout view: local/synced orders and operational summary metrics -->
-  <main id="vista-corte" class="flex-1 flex flex-col p-3 overflow-y-auto hidden">
+  <main id="vista-corte" class="flex-1 min-h-0 flex flex-col p-3 overflow-y-auto overscroll-y-contain hidden">
     <div class="flex justify-between items-center bg-brand-card p-2.5 rounded-xl border border-slate-700 mb-3 shrink-0">
       <div>
         <span class="text-[10px] uppercase text-slate-400 font-bold block">Jornada Activa (CDMX)</span>
@@ -186,7 +188,7 @@
   </main>
 
   <!-- Analytics dashboard view fed by Databricks Gold JSON via Cloudflare -->
-  <main id="vista-analitica" class="flex-1 flex flex-col p-3 overflow-y-auto hidden space-y-3">
+  <main id="vista-analitica" class="flex-1 min-h-0 overflow-y-auto overscroll-y-contain p-3 pb-10 hidden space-y-3">
     <div class="bg-brand-card p-3 rounded-xl border border-slate-700 flex justify-between items-center shrink-0">
       <div>
         <h2 class="font-black text-sm text-brand-accent">Tablero de Inteligencia</h2>
@@ -283,7 +285,7 @@
   </main>
 
   <!-- Admin accounting view: T-account (Hoja T) with Entradas (Assets) and Salidas (Liabilities) -->
-  <main id="vista-contaduria" class="flex-1 flex flex-col p-3 overflow-y-auto hidden space-y-3">
+  <main id="vista-contaduria" class="flex-1 min-h-0 overflow-y-auto overscroll-y-contain p-3 pb-10 hidden space-y-3">
     <div class="bg-brand-card p-3 rounded-xl border border-slate-700 flex flex-wrap justify-between items-center gap-2 shrink-0">
       <div>
         <h2 class="font-black text-sm text-brand-accent">Contaduría (Hoja T • Admin)</h2>
@@ -323,7 +325,7 @@
     </div>
 
     <!-- T-Account container: horizontal top bar + vertical center stem -->
-    <div class="border-t-4 border-brand-accent rounded-2xl bg-slate-900/40 border-x border-b border-slate-700 overflow-hidden">
+    <div class="border-t-4 border-brand-accent rounded-2xl bg-slate-900/40 border-x border-b border-slate-700">
       <div class="grid grid-cols-1 md:grid-cols-2" id="grid-hoja-t">
 
         <!-- LEFT COLUMN: ENTRADAS (ACTIVOS) - mirrors Analytics statistics -->
@@ -1624,8 +1626,8 @@
       const lockBtn = document.getElementById("btn-admin-mode");
       lockBtn.innerText = activo ? "🔓" : "🔒";
       lockBtn.className = activo
-        ? "px-2 py-1.5 text-xs font-bold rounded-lg bg-emerald-500/20 border border-emerald-500/60 text-emerald-300 transition"
-        : "px-2 py-1.5 text-xs font-bold rounded-lg bg-slate-800 border border-slate-700 text-slate-300 transition";
+        ? "shrink-0 px-2.5 py-1.5 text-xs font-bold rounded-lg bg-emerald-500/20 border border-emerald-500/60 text-emerald-300 transition"
+        : "shrink-0 px-2.5 py-1.5 text-xs font-bold rounded-lg bg-slate-800 border border-slate-700 text-slate-300 transition";
     }
 
     function alternarModoAdmin() {
@@ -1861,16 +1863,20 @@
 
     // Switches between POS floor map, daily closeout, Gold analytics, and admin accounting tabs
     function cambiarVista(vista) {
-      if (vista === "contaduria" && !esModoAdminActivo()) {
+      const adminActivo = esModoAdminActivo();
+      if (vista === "contaduria" && !adminActivo) {
         abrirModalAdmin();
         return;
       }
       ["comanda", "corte", "analitica", "contaduria"].forEach(v => {
         document.getElementById(`vista-${v}`).classList.toggle("hidden", v !== vista);
-        document.getElementById(`btn-tab-${v}`).className = v === vista
-          ? "px-2.5 py-1.5 text-xs font-bold rounded-lg bg-brand-accent text-slate-900 transition"
-          : "px-2.5 py-1.5 text-xs font-bold rounded-lg bg-slate-800 text-slate-300 transition";
+        const btn = document.getElementById(`btn-tab-${v}`);
+        const hiddenClass = (v === "contaduria" && !adminActivo) ? " hidden" : "";
+        btn.className = (v === vista
+          ? "flex-1 py-1.5 px-2 text-xs font-bold rounded-lg text-center truncate bg-brand-accent text-slate-900 transition"
+          : "flex-1 py-1.5 px-2 text-xs font-bold rounded-lg text-center truncate bg-slate-800 text-slate-300 transition") + hiddenClass;
       });
+      actualizarEstadoAdminUI();
       if (vista === "corte") cargarCorteDelDia();
       if (vista === "contaduria") renderizarContaduria();
     }
