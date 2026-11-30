@@ -241,22 +241,26 @@
         </div>
       </div>
 
-      <!-- 2. Average daily sales by weekday (Monday to Sunday) -->
-      <div class="bg-brand-card p-3 rounded-xl border border-slate-700 space-y-2">
-        <span class="text-[11px] font-black uppercase text-brand-accent block">2. Promedio de Venta por Día de la Semana</span>
-        <div class="relative w-full h-48">
-          <canvas id="canvas-dia-semana"></canvas>
-        </div>
-      </div>
-
-      <!-- 3. Hourly diner distribution by weekday -->
+      <!-- 2. Top-selling products by unit volume (Period & Historical tabs) -->
       <div class="bg-brand-card p-3 rounded-xl border border-slate-700 space-y-2">
         <div class="flex justify-between items-center gap-2">
-          <span class="text-[11px] font-black uppercase text-brand-accent">3. Comensales por Hora del Día</span>
-          <select id="select-dia-horario" onchange="renderizarGraficaHorarioComensales()" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs font-bold text-white"></select>
+          <span class="text-[11px] font-black uppercase text-brand-accent">2. Productos Más Vendidos (Unidades)</span>
+          <div class="flex gap-1 shrink-0">
+            <button onclick="cambiarTabProductos('analitica', 'periodo')" id="btn-prod-ana-periodo" class="px-2 py-1 text-[10px] font-black rounded bg-brand-accent text-slate-950">Del Periodo</button>
+            <button onclick="cambiarTabProductos('analitica', 'historico')" id="btn-prod-ana-historico" class="px-2 py-1 text-[10px] font-bold rounded bg-slate-800 text-slate-300">Histórico</button>
+          </div>
         </div>
         <div class="relative w-full h-48">
-          <canvas id="canvas-horario-comensales"></canvas>
+          <canvas id="canvas-productos-top"></canvas>
+        </div>
+        <p id="info-kilos-analitica" class="text-[10px] text-slate-400 text-right"></p>
+      </div>
+
+      <!-- 3. Average daily sales by weekday (Monday to Sunday) -->
+      <div class="bg-brand-card p-3 rounded-xl border border-slate-700 space-y-2">
+        <span class="text-[11px] font-black uppercase text-brand-accent block">3. Promedio de Venta por Día de la Semana</span>
+        <div class="relative w-full h-48">
+          <canvas id="canvas-dia-semana"></canvas>
         </div>
       </div>
 
@@ -274,36 +278,39 @@
         </div>
       </div>
 
-      <!-- 5. Top-selling products by unit volume -->
+      <!-- 5. Hourly diner distribution by weekday -->
       <div class="bg-brand-card p-3 rounded-xl border border-slate-700 space-y-2">
-        <span class="text-[11px] font-black uppercase text-brand-accent block">5. Productos Más Vendidos (Unidades)</span>
+        <div class="flex justify-between items-center gap-2">
+          <span class="text-[11px] font-black uppercase text-brand-accent">5. Comensales por Hora del Día</span>
+          <select id="select-dia-horario" onchange="renderizarGraficaHorarioComensales()" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs font-bold text-white"></select>
+        </div>
         <div class="relative w-full h-48">
-          <canvas id="canvas-productos-top"></canvas>
+          <canvas id="canvas-horario-comensales"></canvas>
         </div>
       </div>
 
     </div>
   </main>
 
-  <!-- Admin accounting view: T-account (Hoja T) with Entradas (Assets) and Salidas (Liabilities) -->
+  <!-- Admin accounting view: global period controls, summary synthesis, Entradas and Salidas -->
   <main id="vista-contaduria" class="flex-1 min-h-0 overflow-y-auto overscroll-y-contain p-3 pb-10 hidden space-y-3">
-    <div class="bg-brand-card p-3 rounded-xl border border-slate-700 flex flex-wrap justify-between items-center gap-2 shrink-0">
-      <div>
-        <h2 class="font-black text-sm text-brand-accent">Contaduría (Hoja T • Admin)</h2>
-        <p id="cont-label-ultima-act" class="text-[10px] text-slate-400">Activos (Entradas) vs. Pasivos (Salidas)</p>
+    <div class="bg-brand-card p-3 rounded-xl border border-slate-700 flex items-center gap-2 shrink-0">
+      <div class="grid grid-cols-2 gap-1.5 flex-1 min-w-0">
+        <select id="cont-select-tipo-periodo" onchange="actualizarOpcionesPeriodoContaduria()" class="bg-slate-900 border border-slate-700 rounded-lg p-2 text-xs font-bold text-white min-w-0">
+          <option value="DIA">Por Día Específico</option>
+          <option value="SEMANA">Por Semana (Año-W)</option>
+          <option value="MES">Por Mes (Año-Mes)</option>
+          <option value="ANIO">Por Año</option>
+        </select>
+        <select id="cont-select-clave-periodo" onchange="alCambiarPeriodoContaduria()" class="bg-slate-900 border border-slate-700 rounded-lg p-2 text-xs font-bold text-brand-accent min-w-0"></select>
       </div>
-      <div class="flex items-center gap-1.5">
-        <button onclick="descargarAnaliticaServidor()" id="btn-cont-sync" class="px-2.5 py-2 bg-brand-accent text-slate-950 rounded-xl text-xs font-black shadow active:scale-95 transition">
-          🔄 Actualizar Entradas
-        </button>
-        <button onclick="cerrarSesionAdmin()" class="px-2.5 py-2 bg-slate-800 text-red-300 border border-slate-700 rounded-xl text-xs font-bold active:scale-95 transition">
-          Salir Admin
-        </button>
-      </div>
+      <button onclick="descargarAnaliticaServidor()" id="btn-cont-sync" class="px-3 py-2 bg-brand-accent text-slate-950 rounded-xl text-xs font-black shadow shrink-0 active:scale-95 transition">
+        🔄 Actualizar
+      </button>
     </div>
 
     <!-- Balance summary strip -->
-    <div class="grid grid-cols-3 gap-2 shrink-0">
+    <div id="cont-resumen-bloque" class="grid grid-cols-3 gap-2 shrink-0">
       <div class="bg-brand-card p-2.5 rounded-xl border border-emerald-700/50">
         <span class="text-[9px] uppercase text-slate-400 font-bold block">Activos / Entradas</span>
         <span id="cont-resumen-entradas" class="text-sm sm:text-base font-black text-emerald-400">$0.00</span>
@@ -318,111 +325,100 @@
       </div>
     </div>
 
-    <!-- Section display mode selector (Hoja T side-by-side or focused panel) -->
+    <!-- Accounting section selector (Entradas vs Salidas) -->
     <div class="flex gap-1.5 shrink-0">
-      <button onclick="cambiarModoHojaT('ambas')" id="btn-hojat-ambas" class="flex-1 py-1.5 text-xs font-black rounded-lg bg-brand-accent text-slate-950 transition">Hoja T</button>
-      <button onclick="cambiarModoHojaT('entradas')" id="btn-hojat-entradas" class="flex-1 py-1.5 text-xs font-bold rounded-lg bg-slate-800 text-slate-300 transition">Entradas (Activos)</button>
-      <button onclick="cambiarModoHojaT('salidas')" id="btn-hojat-salidas" class="flex-1 py-1.5 text-xs font-bold rounded-lg bg-slate-800 text-slate-300 transition">Salidas (Pasivos)</button>
+      <button onclick="cambiarSeccionContaduria('entradas')" id="btn-cont-sec-entradas" class="flex-1 py-2 text-xs font-black rounded-lg bg-brand-accent text-slate-950 transition">Entradas</button>
+      <button onclick="cambiarSeccionContaduria('salidas')" id="btn-cont-sec-salidas" class="flex-1 py-2 text-xs font-bold rounded-lg bg-slate-800 text-slate-300 transition">Salidas</button>
     </div>
 
-    <!-- T-Account container: horizontal top bar + vertical center stem -->
-    <div class="border-t-4 border-brand-accent rounded-2xl bg-slate-900/40 border-x border-b border-slate-700">
-      <div class="grid grid-cols-1 md:grid-cols-2" id="grid-hoja-t">
+    <div class="space-y-3">
 
-        <!-- LEFT COLUMN: ENTRADAS (ACTIVOS) - mirrors Analytics statistics -->
-        <section id="panel-cont-entradas" class="p-3 space-y-3 md:border-r-2 md:border-brand-accent/70">
-          <div class="flex justify-between items-center border-b border-slate-700 pb-2">
-            <div>
-              <h3 class="font-black text-xs uppercase tracking-wider text-emerald-400">Entradas (Activos)</h3>
-              <span class="text-[10px] text-slate-400">Módulo estadístico conectado al servidor</span>
+      <!-- ENTRADAS SECTION: mirrors Analytics statistics driven by top selectors -->
+      <section id="panel-cont-entradas" class="space-y-3">
+        <div id="cont-placeholder-entradas" class="bg-brand-card/60 border border-slate-800 rounded-xl p-4 text-center text-slate-400">
+          <p class="text-xs font-bold text-slate-300">Entradas basadas en Estadística del Servidor</p>
+          <p class="text-[11px] text-slate-500 mt-1">Presiona "Actualizar" para cargar las gráficas y calcular los activos del periodo.</p>
+        </div>
+
+        <div id="cont-contenido-entradas" class="space-y-3 hidden">
+          <!-- 1. Period summary KPIs (driven by top selectors) -->
+          <div class="bg-brand-card p-3 rounded-xl border border-slate-700 space-y-2">
+            <div class="flex justify-between items-center gap-2">
+              <span class="text-[11px] font-black uppercase text-brand-accent">1. Resumen del Periodo</span>
+              <span id="cont-badge-local-hoy" class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-300">Hoy local: $0.00</span>
             </div>
-            <span id="cont-badge-local-hoy" class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-300">Hoy local: $0.00</span>
-          </div>
-
-          <div id="cont-placeholder-entradas" class="bg-brand-card/60 border border-slate-800 rounded-xl p-4 text-center text-slate-400">
-            <p class="text-xs font-bold text-slate-300">Entradas basadas en Estadística del Servidor</p>
-            <p class="text-[11px] text-slate-500 mt-1">Presiona "Actualizar Entradas" para cargar las gráficas y calcular el total de activos del periodo.</p>
-          </div>
-
-          <div id="cont-contenido-entradas" class="space-y-3 hidden">
-            <!-- 1. Period lookup inside Entradas -->
-            <div class="bg-brand-card p-3 rounded-xl border border-slate-700 space-y-2">
-              <span class="text-[11px] font-black uppercase text-brand-accent block">1. Consultar Resumen por Fecha / Periodo</span>
-              <div class="grid grid-cols-2 gap-2">
-                <select id="cont-select-tipo-periodo" onchange="actualizarOpcionesPeriodoContaduria()" class="bg-slate-900 border border-slate-700 rounded-lg p-2 text-xs font-bold text-white">
-                  <option value="DIA">Por Día Específico</option>
-                  <option value="SEMANA">Por Semana (Año-W)</option>
-                  <option value="MES">Por Mes (Año-Mes)</option>
-                  <option value="ANIO">Por Año</option>
-                </select>
-                <select id="cont-select-clave-periodo" onchange="mostrarResumenPeriodoContaduria()" class="bg-slate-900 border border-slate-700 rounded-lg p-2 text-xs font-bold text-brand-accent"></select>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
+              <div class="bg-slate-900/90 p-2 rounded-lg border border-slate-800">
+                <span class="text-[9px] uppercase text-slate-400 block">Venta del Periodo</span>
+                <span id="cont-res-periodo-venta" class="text-sm font-black text-emerald-400">$0.00</span>
               </div>
-
-              <div class="grid grid-cols-2 gap-2 pt-1">
-                <div class="bg-slate-900/90 p-2 rounded-lg border border-slate-800">
-                  <span class="text-[9px] uppercase text-slate-400 block">Venta del Periodo</span>
-                  <span id="cont-res-periodo-venta" class="text-sm font-black text-emerald-400">$0.00</span>
-                </div>
-                <div class="bg-slate-900/90 p-2 rounded-lg border border-slate-800">
-                  <span class="text-[9px] uppercase text-slate-400 block">Cuentas Cerradas</span>
-                  <span id="cont-res-periodo-ordenes" class="text-sm font-black text-white">0</span>
-                </div>
-                <div class="bg-slate-900/90 p-2 rounded-lg border border-slate-800">
-                  <span class="text-[9px] uppercase text-slate-400 block">Personas</span>
-                  <span id="cont-res-periodo-personas" class="text-sm font-black text-white">0</span>
-                </div>
-                <div class="bg-slate-900/90 p-2 rounded-lg border border-slate-800">
-                  <span class="text-[9px] uppercase text-slate-400 block">Ticket Prom. Mesa</span>
-                  <span id="cont-res-periodo-ticket" class="text-sm font-black text-brand-accent">$0.00</span>
-                </div>
+              <div class="bg-slate-900/90 p-2 rounded-lg border border-slate-800">
+                <span class="text-[9px] uppercase text-slate-400 block">Cuentas Cerradas</span>
+                <span id="cont-res-periodo-ordenes" class="text-sm font-black text-white">0</span>
               </div>
-            </div>
-
-            <!-- 2. Average daily sales by weekday -->
-            <div class="bg-brand-card p-3 rounded-xl border border-slate-700 space-y-2">
-              <span class="text-[11px] font-black uppercase text-brand-accent block">2. Promedio de Venta por Día de la Semana</span>
-              <div class="relative w-full h-40">
-                <canvas id="canvas-cont-dia-semana"></canvas>
+              <div class="bg-slate-900/90 p-2 rounded-lg border border-slate-800">
+                <span class="text-[9px] uppercase text-slate-400 block">Personas</span>
+                <span id="cont-res-periodo-personas" class="text-sm font-black text-white">0</span>
               </div>
-            </div>
-
-            <!-- 3. Hourly diner distribution -->
-            <div class="bg-brand-card p-3 rounded-xl border border-slate-700 space-y-2">
-              <div class="flex justify-between items-center gap-2">
-                <span class="text-[11px] font-black uppercase text-brand-accent">3. Comensales por Hora del Día</span>
-                <select id="cont-select-dia-horario" onchange="renderizarGraficaHorarioContaduria()" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs font-bold text-white"></select>
-              </div>
-              <div class="relative w-full h-40">
-                <canvas id="canvas-cont-horario-comensales"></canvas>
-              </div>
-            </div>
-
-            <!-- 4. Weekly and monthly revenue trend -->
-            <div class="bg-brand-card p-3 rounded-xl border border-slate-700 space-y-2">
-              <div class="flex justify-between items-center">
-                <span class="text-[11px] font-black uppercase text-brand-accent">4. Evolución Semanal y Mensual</span>
-                <div class="flex gap-1">
-                  <button onclick="renderizarGraficaPeriodoContaduria('SEMANAL')" id="btn-cont-graf-sem" class="px-2 py-1 text-[10px] font-black rounded bg-brand-accent text-slate-950">Semanal</button>
-                  <button onclick="renderizarGraficaPeriodoContaduria('MENSUAL')" id="btn-cont-graf-men" class="px-2 py-1 text-[10px] font-bold rounded bg-slate-800 text-slate-300">Mensual</button>
-                </div>
-              </div>
-              <div class="relative w-full h-44">
-                <canvas id="canvas-cont-ventas-periodo"></canvas>
-              </div>
-            </div>
-
-            <!-- 5. Top-selling products -->
-            <div class="bg-brand-card p-3 rounded-xl border border-slate-700 space-y-2">
-              <span class="text-[11px] font-black uppercase text-brand-accent block">5. Productos Más Vendidos (Unidades)</span>
-              <div class="relative w-full h-40">
-                <canvas id="canvas-cont-productos-top"></canvas>
+              <div class="bg-slate-900/90 p-2 rounded-lg border border-slate-800">
+                <span class="text-[9px] uppercase text-slate-400 block">Ticket Prom. Mesa</span>
+                <span id="cont-res-periodo-ticket" class="text-sm font-black text-brand-accent">$0.00</span>
               </div>
             </div>
           </div>
-        </section>
 
-        <!-- RIGHT COLUMN: SALIDAS (PASIVOS) - Fixed costs, constant daily expenses, inventory investment -->
-        <section id="panel-cont-salidas" class="p-3 space-y-3">
+          <!-- 2. Top-selling products (Period & Historical tabs) -->
+          <div class="bg-brand-card p-3 rounded-xl border border-slate-700 space-y-2">
+            <div class="flex justify-between items-center gap-2">
+              <span class="text-[11px] font-black uppercase text-brand-accent">2. Productos Más Vendidos (Unidades)</span>
+              <div class="flex gap-1 shrink-0">
+                <button onclick="cambiarTabProductos('contaduria', 'periodo')" id="btn-prod-cont-periodo" class="px-2 py-1 text-[10px] font-black rounded bg-brand-accent text-slate-950">Del Periodo</button>
+                <button onclick="cambiarTabProductos('contaduria', 'historico')" id="btn-prod-cont-historico" class="px-2 py-1 text-[10px] font-bold rounded bg-slate-800 text-slate-300">Histórico</button>
+              </div>
+            </div>
+            <div class="relative w-full h-44">
+              <canvas id="canvas-cont-productos-top"></canvas>
+            </div>
+            <p id="info-kilos-contaduria" class="text-[10px] text-slate-400 text-right"></p>
+          </div>
+
+          <!-- 3. Average daily sales by weekday -->
+          <div class="bg-brand-card p-3 rounded-xl border border-slate-700 space-y-2">
+            <span class="text-[11px] font-black uppercase text-brand-accent block">3. Promedio de Venta por Día de la Semana</span>
+            <div class="relative w-full h-40">
+              <canvas id="canvas-cont-dia-semana"></canvas>
+            </div>
+          </div>
+
+          <!-- 4. Weekly and monthly revenue trend -->
+          <div class="bg-brand-card p-3 rounded-xl border border-slate-700 space-y-2">
+            <div class="flex justify-between items-center">
+              <span class="text-[11px] font-black uppercase text-brand-accent">4. Evolución Semanal y Mensual</span>
+              <div class="flex gap-1">
+                <button onclick="renderizarGraficaPeriodoContaduria('SEMANAL')" id="btn-cont-graf-sem" class="px-2 py-1 text-[10px] font-black rounded bg-brand-accent text-slate-950">Semanal</button>
+                <button onclick="renderizarGraficaPeriodoContaduria('MENSUAL')" id="btn-cont-graf-men" class="px-2 py-1 text-[10px] font-bold rounded bg-slate-800 text-slate-300">Mensual</button>
+              </div>
+            </div>
+            <div class="relative w-full h-44">
+              <canvas id="canvas-cont-ventas-periodo"></canvas>
+            </div>
+          </div>
+
+          <!-- 5. Hourly diner distribution -->
+          <div class="bg-brand-card p-3 rounded-xl border border-slate-700 space-y-2">
+            <div class="flex justify-between items-center gap-2">
+              <span class="text-[11px] font-black uppercase text-brand-accent">5. Comensales por Hora del Día</span>
+              <select id="cont-select-dia-horario" onchange="renderizarGraficaHorarioContaduria()" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs font-bold text-white"></select>
+            </div>
+            <div class="relative w-full h-40">
+              <canvas id="canvas-cont-horario-comensales"></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SALIDAS SECTION -->
+      <section id="panel-cont-salidas" class="space-y-3 hidden">
           <div class="flex justify-between items-center border-b border-slate-700 pb-2">
             <div>
               <h3 class="font-black text-xs uppercase tracking-wider text-red-400">Salidas (Pasivos)</h3>
@@ -478,7 +474,6 @@
         </section>
 
       </div>
-    </div>
   </main>
 
   <!-- Modal: weighable carnitas by kilogram calculator -->
@@ -1597,7 +1592,7 @@
       } finally {
         btn.innerText = "🔄 Cargar del Servidor";
         btn.disabled = false;
-        if (btnCont) { btnCont.innerText = "🔄 Actualizar Entradas"; btnCont.disabled = false; }
+        if (btnCont) { btnCont.innerText = "🔄 Actualizar"; btnCont.disabled = false; }
       }
     }
 
@@ -1628,6 +1623,9 @@
       actualizarOpcionesPeriodoConIds("select-tipo-periodo", "select-clave-periodo", mostrarResumenPeriodoSeleccionado);
     }
 
+    let modoProductosAnalitica = "periodo";
+    let modoProductosContaduria = "periodo";
+
     function mostrarResumenPeriodoSeleccionado() {
       const reg = obtenerRegistroPeriodo("select-tipo-periodo", "select-clave-periodo");
       if (!reg) {
@@ -1635,12 +1633,13 @@
         document.getElementById("res-periodo-ordenes").innerText = "0";
         document.getElementById("res-periodo-personas").innerText = "0";
         document.getElementById("res-periodo-ticket").innerText = "$0.00";
-        return;
+      } else {
+        document.getElementById("res-periodo-venta").innerText = `$${Number(reg.venta_total).toLocaleString('es-MX', {minimumFractionDigits: 2})}`;
+        document.getElementById("res-periodo-ordenes").innerText = reg.total_ordenes;
+        document.getElementById("res-periodo-personas").innerText = reg.total_comensales;
+        document.getElementById("res-periodo-ticket").innerText = `$${Number(reg.ticket_promedio_mesa).toFixed(2)}`;
       }
-      document.getElementById("res-periodo-venta").innerText = `$${Number(reg.venta_total).toLocaleString('es-MX', {minimumFractionDigits: 2})}`;
-      document.getElementById("res-periodo-ordenes").innerText = reg.total_ordenes;
-      document.getElementById("res-periodo-personas").innerText = reg.total_comensales;
-      document.getElementById("res-periodo-ticket").innerText = `$${Number(reg.ticket_promedio_mesa).toFixed(2)}`;
+      renderizarGraficaProductos();
     }
 
     function crearGraficaDiaSemana(canvasId) {
@@ -1786,11 +1785,50 @@
       crearGraficaPeriodo(modo, "btn-graf-sem", "btn-graf-men", "canvas-ventas-periodo");
     }
 
-    function crearGraficaProductos(canvasId) {
-      const prod = datosOroCache?.grafica_productos;
+    function obtenerDatosProductos(vista) {
+      if (!datosOroCache) return null;
+      const modo = vista === "analitica" ? modoProductosAnalitica : modoProductosContaduria;
+      if (modo === "historico") {
+        return datosOroCache.grafica_productos || null;
+      }
+      const tipoId = vista === "analitica" ? "select-tipo-periodo" : "cont-select-tipo-periodo";
+      const claveId = vista === "analitica" ? "select-clave-periodo" : "cont-select-clave-periodo";
+      const tipo = document.getElementById(tipoId)?.value || "";
+      const clave = document.getElementById(claveId)?.value || "";
+      const mapaPeriodo = datosOroCache.grafica_productos_periodo || {};
+      return mapaPeriodo[`${tipo}|${clave}`] || { nombres: [], unidades: [], ingresos: [], kilos: [] };
+    }
+
+    function actualizarInfoKilosProducto(infoElId, prod, idx = null) {
+      const el = document.getElementById(infoElId);
+      if (!el) return;
+      if (!prod || !prod.nombres || prod.nombres.length === 0) {
+        el.innerText = "Sin ventas de productos registradas en este periodo.";
+        return;
+      }
+      const carnitasIdx = prod.nombres.findIndex(n => n === "Carnitas x Kg");
+      if (idx !== null && prod.nombres[idx] === "Carnitas x Kg") {
+        const u = prod.unidades[idx] || 0;
+        const kg = Number(prod.kilos?.[idx] || 0).toFixed(2);
+        el.innerText = `Carnitas x Kg: ${u} unidades • ${kg} kg reales vendidos`;
+        return;
+      }
+      if (carnitasIdx !== -1) {
+        el.innerText = "Toca 'Carnitas x Kg' para ver los kilos reales vendidos.";
+        return;
+      }
+      el.innerText = "";
+    }
+
+    function crearGraficaProductos(canvasId, prod, infoElId) {
       if (!prod) return;
       const ctx = document.getElementById(canvasId).getContext("2d");
       if (chartInstances[canvasId]) chartInstances[canvasId].destroy();
+
+      actualizarInfoKilosProducto(infoElId, prod);
+
+      const coloresBase = ["#F59E0B", "#38BDF8", "#A855F7", "#EC4899", "#10B981"];
+      const colores = (prod.nombres || []).map((_, i) => coloresBase[i % coloresBase.length]);
 
       chartInstances[canvasId] = new Chart(ctx, {
         type: "bar",
@@ -1799,7 +1837,7 @@
           datasets: [{
             label: "Unidades",
             data: prod.unidades,
-            backgroundColor: ["#F59E0B", "#38BDF8", "#A855F7", "#EC4899", "#10B981"],
+            backgroundColor: colores,
             borderRadius: 5
           }]
         },
@@ -1807,7 +1845,28 @@
           indexAxis: "y",
           responsive: true,
           maintainAspectRatio: false,
-          plugins: { legend: { display: false } },
+          events: ["mousemove", "mouseout", "click", "touchstart", "touchmove"],
+          onClick: (_, elements) => {
+            if (elements && elements.length > 0) {
+              actualizarInfoKilosProducto(infoElId, prod, elements[0].index);
+            }
+          },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: (ctxTip) => `Unidades: ${ctxTip.parsed.x}`,
+                afterLabel: (ctxTip) => {
+                  const nombre = prod.nombres[ctxTip.dataIndex];
+                  const kilos = Number(prod.kilos?.[ctxTip.dataIndex] || 0);
+                  if (nombre === "Carnitas x Kg" || kilos > 0) {
+                    return `Kilos reales: ${kilos.toFixed(2)} kg`;
+                  }
+                  return "";
+                }
+              }
+            }
+          },
           scales: {
             x: { beginAtZero: true, grid: { color: "#334155" }, ticks: { color: "#94A3B8" } },
             y: { grid: { display: false }, ticks: { color: "#F8FAFC", font: { weight: "bold" } } }
@@ -1816,8 +1875,34 @@
       });
     }
 
+    function cambiarTabProductos(vista, modo) {
+      if (vista === "analitica") {
+        modoProductosAnalitica = modo;
+        document.getElementById("btn-prod-ana-periodo").className = modo === "periodo"
+          ? "px-2 py-1 text-[10px] font-black rounded bg-brand-accent text-slate-950"
+          : "px-2 py-1 text-[10px] font-bold rounded bg-slate-800 text-slate-300";
+        document.getElementById("btn-prod-ana-historico").className = modo === "historico"
+          ? "px-2 py-1 text-[10px] font-black rounded bg-brand-accent text-slate-950"
+          : "px-2 py-1 text-[10px] font-bold rounded bg-slate-800 text-slate-300";
+        renderizarGraficaProductos();
+      } else {
+        modoProductosContaduria = modo;
+        document.getElementById("btn-prod-cont-periodo").className = modo === "periodo"
+          ? "px-2 py-1 text-[10px] font-black rounded bg-brand-accent text-slate-950"
+          : "px-2 py-1 text-[10px] font-bold rounded bg-slate-800 text-slate-300";
+        document.getElementById("btn-prod-cont-historico").className = modo === "historico"
+          ? "px-2 py-1 text-[10px] font-black rounded bg-brand-accent text-slate-950"
+          : "px-2 py-1 text-[10px] font-bold rounded bg-slate-800 text-slate-300";
+        renderizarGraficaProductosContaduria();
+      }
+    }
+
     function renderizarGraficaProductos() {
-      crearGraficaProductos("canvas-productos-top");
+      crearGraficaProductos("canvas-productos-top", obtenerDatosProductos("analitica"), "info-kilos-analitica");
+    }
+
+    function renderizarGraficaProductosContaduria() {
+      crearGraficaProductos("canvas-cont-productos-top", obtenerDatosProductos("contaduria"), "info-kilos-contaduria");
     }
 
     // Admin authentication & accounting (Contaduría T-Account) module
@@ -1945,21 +2030,13 @@
       }
     }
 
-    function cambiarModoHojaT(modo) {
-      const pEntradas = document.getElementById("panel-cont-entradas");
-      const pSalidas = document.getElementById("panel-cont-salidas");
-      const grid = document.getElementById("grid-hoja-t");
-
-      pEntradas.classList.toggle("hidden", modo === "salidas");
-      pSalidas.classList.toggle("hidden", modo === "entradas");
-      grid.className = modo === "ambas" ? "grid grid-cols-1 md:grid-cols-2" : "grid grid-cols-1";
-      pEntradas.classList.toggle("md:border-r-2", modo === "ambas");
-      pEntradas.classList.toggle("md:border-brand-accent/70", modo === "ambas");
-
-      ["ambas", "entradas", "salidas"].forEach(m => {
-        document.getElementById(`btn-hojat-${m}`).className = m === modo
-          ? "flex-1 py-1.5 text-xs font-black rounded-lg bg-brand-accent text-slate-950 transition"
-          : "flex-1 py-1.5 text-xs font-bold rounded-lg bg-slate-800 text-slate-300 transition";
+    function cambiarSeccionContaduria(seccion) {
+      document.getElementById("panel-cont-entradas").classList.toggle("hidden", seccion !== "entradas");
+      document.getElementById("panel-cont-salidas").classList.toggle("hidden", seccion !== "salidas");
+      ["entradas", "salidas"].forEach(s => {
+        document.getElementById(`btn-cont-sec-${s}`).className = s === seccion
+          ? "flex-1 py-2 text-xs font-black rounded-lg bg-brand-accent text-slate-950 transition"
+          : "flex-1 py-2 text-xs font-bold rounded-lg bg-slate-800 text-slate-300 transition";
       });
     }
 
@@ -1987,17 +2064,20 @@
 
       placeholder.classList.add("hidden");
       contenido.classList.remove("hidden");
-      document.getElementById("cont-label-ultima-act").innerText = `Entradas actualizadas: ${datosOroCache.ultima_actualizacion || 'Reciente'}`;
 
-      actualizarOpcionesPeriodoConIds("cont-select-tipo-periodo", "cont-select-clave-periodo", mostrarResumenPeriodoContaduria);
+      actualizarOpcionesPeriodoConIds("cont-select-tipo-periodo", "cont-select-clave-periodo", alCambiarPeriodoContaduria);
       crearGraficaDiaSemana("canvas-cont-dia-semana");
       poblarSelectorHorario("cont-select-dia-horario", renderizarGraficaHorarioContaduria);
       renderizarGraficaPeriodoContaduria("SEMANAL");
-      crearGraficaProductos("canvas-cont-productos-top");
     }
 
     function actualizarOpcionesPeriodoContaduria() {
-      actualizarOpcionesPeriodoConIds("cont-select-tipo-periodo", "cont-select-clave-periodo", mostrarResumenPeriodoContaduria);
+      actualizarOpcionesPeriodoConIds("cont-select-tipo-periodo", "cont-select-clave-periodo", alCambiarPeriodoContaduria);
+    }
+
+    function alCambiarPeriodoContaduria() {
+      mostrarResumenPeriodoContaduria();
+      renderizarGraficaProductosContaduria();
     }
 
     function mostrarResumenPeriodoContaduria() {
