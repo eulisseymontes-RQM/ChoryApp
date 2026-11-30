@@ -452,7 +452,7 @@
     function obtenerTiempoCDMX(dateObj = new Date()) {
       const fmt = new Intl.DateTimeFormat('en-CA', {
         timeZone: 'America/Mexico_City',
-        year: 'numeric', month: '2-digit', day: '2-digit',
+        weekday: 'short', year: 'numeric', month: '2-digit', day: '2-digit',
         hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
       });
       const p = Object.fromEntries(fmt.formatToParts(dateObj).map(x => [x.type, x.value]));
@@ -463,6 +463,9 @@
       return {
         fecha_operativa: fecha,
         hora_corta: `${h}:${p.minute}`,
+        hora_num: parseInt(h, 10),
+        minuto_num: parseInt(p.minute, 10),
+        es_jueves: p.weekday === 'Thu',
         iso_cdmx: `${fecha}T${h}:${p.minute}:${p.second}.${ms}-06:00`
       };
     }
@@ -551,6 +554,7 @@
           renderizarTodo();
           if (!document.getElementById("vista-corte").classList.contains("hidden")) cargarCorteDelDia();
         }
+        await verificarEnvioFantasma();
       }, 30000);
 
       for (const ub of UBICACIONES_MAPA) {
@@ -561,6 +565,7 @@
       }
       renderizarCatalogo();
       renderizarTodo();
+      await verificarEnvioFantasma();
     }
 
     // Floor map rendering, catalog management, and active order state
@@ -973,6 +978,42 @@
         },
         ordenes: ordenesAEnviar
       };
+    }
+
+    let envioFantasmaEnCurso = false;
+
+    // Silent 5:00 PM CDMX daily backup sync (excluding Thursdays); leaves all UI flags untouched
+    async function verificarEnvioFantasma() {
+      const t = obtenerTiempoCDMX();
+      if (t.es_jueves || t.hora_num < 17 || envioFantasmaEnCurso) return;
+      if (localStorage.getItem("jarocho_last_ghost_sync_date") === t.fecha_operativa) return;
+
+      const syncUrl = localStorage.getItem("jarocho_sync_url");
+      if (!syncUrl) return;
+
+      envioFantasmaEnCurso = true;
+      try {
+        const pendientes = await db.ordenes
+          .where("fecha_operativa")
+          .equals(t.fecha_operativa)
+          .filter(o => o.sync_status === 0)
+          .toArray();
+        const cancelaciones = await db.cancelaciones_pendientes.toArray();
+
+        if (pendientes.length === 0 && cancelaciones.length === 0) return;
+
+        localStorage.setItem("jarocho_last_ghost_sync_date", t.fecha_operativa);
+        const payload = await construirPayloadCierre(pendientes, cancelaciones);
+        await fetch(syncUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+      } catch (_) {
+        // Silent failure by design; manual sync preserves normal error handling and alerts
+      } finally {
+        envioFantasmaEnCurso = false;
+      }
     }
 
     async function sincronizarConServidor() {
