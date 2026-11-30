@@ -749,6 +749,15 @@
       contaduria_gastos_diarios: "++id, concepto",
       contaduria_inversion_insumos: "++id, concepto"
     });
+    db.version(3).stores({
+      mesas_activas: "mesa_id",
+      ordenes: "orden_id, fecha_operativa, fecha_cierre, sync_status, ghost_sent",
+      cancelaciones_pendientes: "orden_id, fecha_operativa, ghost_sent",
+      cola_envios_pendientes: "batch_id, fecha_operativa, creado_en",
+      contaduria_gastos_fijos: "++id, concepto",
+      contaduria_gastos_diarios: "++id, concepto",
+      contaduria_inversion_insumos: "++id, concepto"
+    });
 
     const UBICACIONES_MAPA = [
       { id: "Llevar 1", slot: "slot-llevar-1", etiqueta: "🥡 Llevar 1" },
@@ -773,11 +782,43 @@
     let estadoMesas = {};
     let fechaOperativaActiva = obtenerTiempoCDMX().fecha_operativa;
 
-    // Purges closed orders from prior operational days upon midnight CDMX rollover
+    // Vaults unsent prior-day items into persistent outbox before purging expired operational dates
     async function verificarCambioDeDiaAutomatico() {
       const hoyCDMX = obtenerTiempoCDMX().fecha_operativa;
       fechaOperativaActiva = hoyCDMX;
       document.getElementById("label-fecha-operativa-hoy").innerText = hoyCDMX;
+
+      const ordenesExpiradas = await db.ordenes
+        .where("fecha_operativa").notEqual(hoyCDMX)
+        .filter(o => o.sync_status === 0 && (o.ghost_sent ?? 0) === 0)
+        .toArray();
+      const cancelacionesExpiradas = await db.cancelaciones_pendientes
+        .where("fecha_operativa").notEqual(hoyCDMX)
+        .filter(c => (c.ghost_sent ?? 0) === 0)
+        .toArray();
+
+      if (ordenesExpiradas.length > 0 || cancelacionesExpiradas.length > 0) {
+        const fechas = new Set([
+          ...ordenesExpiradas.map(o => o.fecha_operativa),
+          ...cancelacionesExpiradas.map(c => c.fecha_operativa)
+        ]);
+        for (const f of fechas) {
+          await encolarPendientesSinDuplicar(
+            ordenesExpiradas.filter(o => o.fecha_operativa === f),
+            cancelacionesExpiradas.filter(c => c.fecha_operativa === f),
+            f
+          );
+        }
+      }
+
+      for (let i = localStorage.length - 1; i >= 0; i--) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith("jarocho_ghost_slot_") && !k.startsWith(`jarocho_ghost_slot_${hoyCDMX}_`)) {
+          localStorage.removeItem(k);
+        }
+      }
+      localStorage.removeItem("jarocho_last_ghost_sync_date");
+
       await db.ordenes.where("fecha_operativa").notEqual(hoyCDMX).delete();
       await db.cancelaciones_pendientes.where("fecha_operativa").notEqual(hoyCDMX).delete();
     }
@@ -1079,7 +1120,8 @@
         cambio_entregado: Math.max(0, recibido - total),
         productos: productosDetalle,
         device_metadata: deviceMeta,
-        sync_status: 0
+        sync_status: 0,
+        ghost_sent: 0
       });
 
       estadoMesas[mesaActual] = { mesa_id: mesaActual, comensales: 1, items: {}, fecha_apertura: null, hora_apertura_corta: null };
@@ -1142,7 +1184,8 @@
           fecha_operativa: reg.fecha_operativa,
           mesa: reg.mesa,
           monto_cancelado: reg.total,
-          cancelado_en: obtenerTiempoCDMX().iso_cdmx
+          cancelado_en: obtenerTiempoCDMX().iso_cdmx,
+          ghost_sent: 0
         });
         await db.ordenes.delete(ordenId);
       }
@@ -1196,12 +1239,14 @@
     }
 
     // Builds the nested closeout JSON payload ingested by Databricks Auto Loader
-    async function construirPayloadCierre(ordenesAEnviar, cancelacionesAEnviar) {
+    async function construirPayloadCierre(ordenesAEnviar, cancelacionesAEnviar, fechaRef = null) {
       const deviceMeta = obtenerMetadataDispositivo();
       const t = obtenerTiempoCDMX();
+      const fechaCorte = fechaRef || t.fecha_operativa;
+      const sufijo = Math.random().toString(16).slice(2, 6);
       return {
-        batch_id: `batch_${t.fecha_operativa}_${deviceMeta.device_id}_${Date.now()}`,
-        fecha_operativa_corte: t.fecha_operativa,
+        batch_id: `batch_${fechaCorte}_${deviceMeta.device_id}_${Date.now()}_${sufijo}`,
+        fecha_operativa_corte: fechaCorte,
         enviado_en: t.iso_cdmx,
         zona_horaria: "America/Mexico_City (UTC-06:00)",
         origen_dispositivo: deviceMeta,
@@ -1222,35 +1267,120 @@
 
     let envioFantasmaEnCurso = false;
 
-    // Silent 5:00 PM CDMX daily backup sync (excluding Thursdays); leaves all UI flags untouched
-    async function verificarEnvioFantasma() {
-      const t = obtenerTiempoCDMX();
-      if (t.es_jueves || t.hora_num < 17 || envioFantasmaEnCurso) return;
-      if (localStorage.getItem("jarocho_last_ghost_sync_date") === t.fecha_operativa) return;
+    async function marcarRegistrosFantasma(ordenesIds, cancelacionesIds, estadoGhost) {
+      if (ordenesIds.length > 0) {
+        await db.ordenes.where("orden_id").anyOf(ordenesIds).modify({ ghost_sent: estadoGhost });
+      }
+      if (cancelacionesIds.length > 0) {
+        await db.cancelaciones_pendientes.where("orden_id").anyOf(cancelacionesIds).modify({ ghost_sent: estadoGhost });
+      }
+    }
 
+    // Vaults unsent deltas into persistent IndexedDB outbox without duplicating already-queued IDs
+    async function encolarPendientesSinDuplicar(ordenesNuevas, cancelacionesNuevas, fechaRef = null) {
+      const existentes = await db.cola_envios_pendientes.toArray();
+      const ordenesEnCola = new Set();
+      const cancelacionesEnCola = new Set();
+
+      existentes.forEach(item => {
+        (item.payload?.ordenes || []).forEach(o => ordenesEnCola.add(o.orden_id));
+        (item.payload?.limpieza_registros?.ordenes_canceladas || []).forEach(id => cancelacionesEnCola.add(id));
+      });
+
+      const ordFiltradas = ordenesNuevas.filter(o => !ordenesEnCola.has(o.orden_id));
+      const cancFiltradas = cancelacionesNuevas.filter(c => !cancelacionesEnCola.has(c.orden_id));
+      if (ordFiltradas.length === 0 && cancFiltradas.length === 0) return null;
+
+      const payload = await construirPayloadCierre(ordFiltradas, cancFiltradas, fechaRef);
+      await db.cola_envios_pendientes.put({
+        batch_id: payload.batch_id,
+        fecha_operativa: payload.fecha_operativa_corte,
+        creado_en: payload.enviado_en,
+        payload
+      });
+      await marcarRegistrosFantasma(
+        ordFiltradas.map(o => o.orden_id),
+        cancFiltradas.map(c => c.orden_id),
+        2
+      );
+      return payload;
+    }
+
+    // Silently drains persistent outbox batches when connectivity returns
+    async function drenarColaPendienteSilenciosa() {
       const syncUrl = localStorage.getItem("jarocho_sync_url");
-      if (!syncUrl) return;
+      if (!syncUrl || navigator.onLine === false) return;
 
-      envioFantasmaEnCurso = true;
-      try {
-        const pendientes = await db.ordenes
-          .where("fecha_operativa")
-          .equals(t.fecha_operativa)
-          .filter(o => o.sync_status === 0)
-          .toArray();
-        const cancelaciones = await db.cancelaciones_pendientes.toArray();
-
-        if (pendientes.length === 0 && cancelaciones.length === 0) return;
-
-        localStorage.setItem("jarocho_last_ghost_sync_date", t.fecha_operativa);
-        const payload = await construirPayloadCierre(pendientes, cancelaciones);
-        await fetch(syncUrl, {
+      const cola = await db.cola_envios_pendientes.toArray();
+      for (const lote of cola) {
+        const res = await fetch(syncUrl, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload)
+          body: JSON.stringify(lote.payload)
         });
+        if (!res.ok) break;
+
+        await db.cola_envios_pendientes.delete(lote.batch_id);
+        const ordIds = (lote.payload?.ordenes || []).map(o => o.orden_id);
+        const cancIds = lote.payload?.limpieza_registros?.ordenes_canceladas || [];
+        await marcarRegistrosFantasma(ordIds, cancIds, 1);
+      }
+    }
+
+    // Three-step daily ghost sync (5 PM, 6 PM, 7 PM CDMX, excluding Thursdays) with zero UI disruption
+    async function verificarEnvioFantasma() {
+      if (envioFantasmaEnCurso) return;
+      envioFantasmaEnCurso = true;
+
+      try {
+        await drenarColaPendienteSilenciosa();
+
+        const t = obtenerTiempoCDMX();
+        if (t.es_jueves || t.hora_num < 17) return;
+
+        const slots = [17, 18, 19].filter(h => h <= t.hora_num);
+        const slotActual = slots[slots.length - 1];
+        if (!slotActual) return;
+
+        const slotKey = `jarocho_ghost_slot_${t.fecha_operativa}_${slotActual}`;
+        if (localStorage.getItem(slotKey) === "1") return;
+        slots.forEach(h => localStorage.setItem(`jarocho_ghost_slot_${t.fecha_operativa}_${h}`, "1"));
+
+        const deltaOrdenes = await db.ordenes
+          .where("fecha_operativa").equals(t.fecha_operativa)
+          .filter(o => o.sync_status === 0 && (o.ghost_sent ?? 0) === 0)
+          .toArray();
+        const deltaCancelaciones = await db.cancelaciones_pendientes
+          .filter(c => (c.ghost_sent ?? 0) === 0)
+          .toArray();
+
+        if (deltaOrdenes.length === 0 && deltaCancelaciones.length === 0) return;
+
+        const syncUrl = localStorage.getItem("jarocho_sync_url");
+        if (!syncUrl || navigator.onLine === false) {
+          await encolarPendientesSinDuplicar(deltaOrdenes, deltaCancelaciones, t.fecha_operativa);
+          return;
+        }
+
+        try {
+          const payload = await construirPayloadCierre(deltaOrdenes, deltaCancelaciones, t.fecha_operativa);
+          const res = await fetch(syncUrl, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+          await marcarRegistrosFantasma(
+            deltaOrdenes.map(o => o.orden_id),
+            deltaCancelaciones.map(c => c.orden_id),
+            1
+          );
+        } catch (_) {
+          await encolarPendientesSinDuplicar(deltaOrdenes, deltaCancelaciones, t.fecha_operativa);
+        }
       } catch (_) {
-        // Silent failure by design; manual sync preserves normal error handling and alerts
+        // Silent failure by design; manual sync preserves normal alerts and backup downloads
       } finally {
         envioFantasmaEnCurso = false;
       }
@@ -1260,17 +1390,36 @@
       await verificarCambioDeDiaAutomatico();
       const pendientes = await db.ordenes.where("fecha_operativa").equals(fechaOperativaActiva).filter(o => o.sync_status === 0).toArray();
       const cancelaciones = await db.cancelaciones_pendientes.toArray();
+      const colaPendiente = await db.cola_envios_pendientes.toArray();
 
-      if (pendientes.length === 0 && cancelaciones.length === 0) {
+      if (pendientes.length === 0 && cancelaciones.length === 0 && colaPendiente.length === 0) {
         alert("Todo el cierre de hoy ya está en el Servidor.");
         return;
       }
 
+      const deltaOrdenes = pendientes.filter(o => (o.ghost_sent ?? 0) === 0);
+      const deltaCancelaciones = cancelaciones.filter(c => (c.ghost_sent ?? 0) === 0);
       const syncUrl = localStorage.getItem("jarocho_sync_url");
-      const payload = await construirPayloadCierre(pendientes, cancelaciones);
+
+      const construirRespaldoPendientes = async () => {
+        const restantesCola = await db.cola_envios_pendientes.toArray();
+        const ordRespaldo = [
+          ...restantesCola.flatMap(b => b.payload?.ordenes || []),
+          ...(deltaOrdenes.length > 0 ? deltaOrdenes : [])
+        ];
+        const cancRespaldo = [
+          ...restantesCola.flatMap(b => b.payload?.limpieza_registros?.detalle_cancelaciones || []),
+          ...(deltaCancelaciones.length > 0 ? deltaCancelaciones : [])
+        ];
+        return construirPayloadCierre(
+          ordRespaldo.length > 0 ? ordRespaldo : pendientes,
+          cancRespaldo.length > 0 ? cancRespaldo : cancelaciones
+        );
+      };
 
       if (!syncUrl) {
-        descargarBlobJSON(payload, `respaldo_${payload.batch_id}.json`);
+        const respaldo = await construirRespaldoPendientes();
+        descargarBlobJSON(respaldo, `respaldo_${respaldo.batch_id}.json`);
         alert("Sin URL de Servidor configurada. Se descargó el respaldo automático y los registros siguen en Local.");
         return;
       }
@@ -1280,16 +1429,34 @@
       btn.disabled = true;
 
       try {
-        const res = await fetch(syncUrl, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload)
-        });
-        const txt = await res.text();
-        if (!res.ok) throw new Error(`HTTP ${res.status}: ${txt}`);
+        for (const lote of colaPendiente) {
+          const resCola = await fetch(syncUrl, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(lote.payload)
+          });
+          const txtCola = await resCola.text();
+          if (!resCola.ok) throw new Error(`HTTP ${resCola.status}: ${txtCola}`);
+
+          await db.cola_envios_pendientes.delete(lote.batch_id);
+          const ordIds = (lote.payload?.ordenes || []).map(o => o.orden_id);
+          const cancIds = lote.payload?.limpieza_registros?.ordenes_canceladas || [];
+          await marcarRegistrosFantasma(ordIds, cancIds, 1);
+        }
+
+        if (deltaOrdenes.length > 0 || deltaCancelaciones.length > 0) {
+          const payload = await construirPayloadCierre(deltaOrdenes, deltaCancelaciones);
+          const res = await fetch(syncUrl, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+          const txt = await res.text();
+          if (!res.ok) throw new Error(`HTTP ${res.status}: ${txt}`);
+        }
 
         if (pendientes.length > 0) {
-          await db.ordenes.where("orden_id").anyOf(pendientes.map(o => o.orden_id)).modify({ sync_status: 1 });
+          await db.ordenes.where("orden_id").anyOf(pendientes.map(o => o.orden_id)).modify({ sync_status: 1, ghost_sent: 1 });
         }
         if (cancelaciones.length > 0) {
           await db.cancelaciones_pendientes.clear();
@@ -1297,7 +1464,8 @@
         alert(`Envío exitoso al Servidor (${pendientes.length} órdenes, ${cancelaciones.length} bajas).`);
         cargarCorteDelDia();
       } catch (err) {
-        descargarBlobJSON(payload, `respaldo_${payload.batch_id}.json`);
+        const respaldo = await construirRespaldoPendientes();
+        descargarBlobJSON(respaldo, `respaldo_${respaldo.batch_id}.json`);
         alert(`Falló conexión (${err.message}). Se descargó copia de respaldo y los registros permanecen en Local.`);
       } finally {
         btn.innerText = "☁️ Enviar Cierre al Servidor";
