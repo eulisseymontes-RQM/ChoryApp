@@ -556,7 +556,7 @@
 
   <!-- Modal: weighable carnitas by kilogram calculator -->
   <div id="modal-kilo" class="fixed inset-0 bg-black/80 hidden items-center justify-center p-4 z-50">
-    <div class="bg-brand-card border border-slate-700 rounded-2xl w-full max-w-xs sm:max-w-sm p-4 space-y-3.5 overflow-hidden">
+    <div class="bg-brand-card border border-slate-700 rounded-2xl w-full max-w-xs sm:max-w-sm max-h-[90dvh] overflow-y-auto p-4 space-y-3.5">
       <div class="flex justify-between items-center border-b border-slate-700 pb-2">
         <div>
           <h3 class="font-black text-base text-brand-accent">Carnitas por Kilo</h3>
@@ -593,6 +593,16 @@
       <div class="bg-slate-900/60 p-2.5 rounded-xl border border-slate-800 flex items-center justify-between gap-2 w-full">
         <span class="text-xs text-slate-300 font-bold shrink-0">Total a cobrar ($):</span>
         <input type="number" id="input-pesos-carnitas-modal" oninput="recalcularDesdePesosModal()" class="w-28 min-w-0 bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 text-right font-black text-lg text-emerald-400 focus:outline-none focus:border-brand-accent" value="340">
+      </div>
+
+      <div id="kilo-bloque-carnes" class="hidden space-y-2 border-t border-slate-700 pt-2.5">
+        <div class="bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-center">
+          <p id="kilo-preview-texto" class="font-black text-xs text-white leading-snug">1 Kg de carnitas (s/especificar)</p>
+        </div>
+        <div>
+          <span class="text-[10px] uppercase font-bold text-slate-400 block mb-1.5">Tipo de carne:</span>
+          <div id="kilo-grid-carnes" class="grid grid-cols-2 gap-1.5"></div>
+        </div>
       </div>
 
       <button onclick="confirmarCarnitasAcumuladas()" class="w-full py-3.5 bg-brand-accent text-slate-950 font-black rounded-xl text-sm shadow-lg active:scale-95 transition">
@@ -1115,7 +1125,7 @@
 
         const ejecutarAccionDirecta = () => {
           if (p.tipo === "pesable") {
-            abrirModalKilo();
+            abrirModalKilo(false);
           } else {
             agregarItemAMesa(`${p.id}_sin_especificar`, `${p.nombre} (s/especificar)`, p.precio, 1);
           }
@@ -1129,9 +1139,8 @@
           }
         };
 
-        const botonPersonalizarHtml = p.tipo === "pesable"
-          ? ""
-          : `<button type="button" onclick="event.stopPropagation(); abrirModalPersonalizarItem(${p.id})" title="Personalizar ${p.nombre}" aria-label="Personalizar ${p.nombre}" class="w-8 h-8 rounded-lg bg-slate-800/90 border border-slate-600/80 hover:border-brand-accent active:scale-90 flex items-center justify-center text-base shadow-sm transition">📝</button>`;
+        const accionPersonalizar = p.tipo === "pesable" ? "abrirModalKilo(true)" : `abrirModalPersonalizarItem(${p.id})`;
+        const botonPersonalizarHtml = `<button type="button" onclick="event.stopPropagation(); ${accionPersonalizar}" title="Personalizar ${p.nombre}" aria-label="Personalizar ${p.nombre}" class="w-8 h-8 rounded-lg bg-slate-800/90 border border-slate-600/80 hover:border-brand-accent active:scale-90 flex items-center justify-center text-base shadow-sm transition">📝</button>`;
 
         card.innerHTML = `
           <div class="min-w-0">
@@ -1363,9 +1372,16 @@
       cerrarModalPersonalizarItem();
     }
 
-    // Weighable carnitas modal helpers (kilograms <-> MXN conversion)
-    function abrirModalKilo() {
+    // Weighable carnitas modal helpers (kilograms <-> MXN conversion) and optional meat cuts
+    let modoCarnesKiloActivo = false;
+    let carnesKiloSeleccionadas = [];
+
+    function abrirModalKilo(conCarnes = false) {
+      modoCarnesKiloActivo = Boolean(conCarnes);
+      carnesKiloSeleccionadas = [];
+      document.getElementById("kilo-bloque-carnes").classList.toggle("hidden", !modoCarnesKiloActivo);
       setearKilosModal(1);
+      renderizarCarnesKilo();
       document.getElementById("modal-kilo").classList.replace("hidden", "flex");
     }
 
@@ -1373,10 +1389,54 @@
       document.getElementById("modal-kilo").classList.replace("flex", "hidden");
     }
 
+    function toggleCarneKilo(carne) {
+      const idx = carnesKiloSeleccionadas.indexOf(carne);
+      if (idx >= 0) {
+        carnesKiloSeleccionadas.splice(idx, 1);
+      } else {
+        carnesKiloSeleccionadas.push(carne);
+      }
+      renderizarCarnesKilo();
+    }
+
+    function actualizarPreviewKilo() {
+      const previewEl = document.getElementById("kilo-preview-texto");
+      if (!previewEl) return;
+      const kg = parseFloat(document.getElementById("input-kilos-modal").value) || 0;
+      const kgTexto = `${kg} Kg de carnitas`;
+      if (carnesKiloSeleccionadas.length === 0) {
+        previewEl.innerText = `${kgTexto} (s/especificar)`;
+      } else {
+        previewEl.innerText = `${kgTexto} de ${carnesKiloSeleccionadas.map(c => c.toLowerCase()).join(" c/ ")}`;
+      }
+    }
+
+    function renderizarCarnesKilo() {
+      actualizarPreviewKilo();
+      const gridCarnes = document.getElementById("kilo-grid-carnes");
+      if (!gridCarnes) return;
+      gridCarnes.innerHTML = "";
+      CARNES_ORDEN.forEach((carne, idx) => {
+        const seleccionada = carnesKiloSeleccionadas.includes(carne);
+        const spanUltima = idx === CARNES_ORDEN.length - 1 ? "col-span-2" : "";
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.onclick = () => toggleCarneKilo(carne);
+        btn.className = `${spanUltima} py-2 px-2.5 rounded-xl border text-xs transition active:scale-95 ${
+          seleccionada
+            ? "bg-brand-accent text-slate-950 border-brand-accent font-black shadow-md"
+            : "bg-slate-900 text-slate-200 border-slate-700 font-bold"
+        }`;
+        btn.innerText = carne;
+        gridCarnes.appendChild(btn);
+      });
+    }
+
     function setearKilosModal(kg) {
       const limpio = Math.max(0, Number(kg.toFixed(3)));
       document.getElementById("input-kilos-modal").value = limpio;
       document.getElementById("input-pesos-carnitas-modal").value = Math.round(limpio * PRECIO_KILO_CARNITAS);
+      actualizarPreviewKilo();
     }
 
     function sumarKilosModal(deltaKg) {
@@ -1387,18 +1447,27 @@
     function recalcularDesdeKilosModal() {
       const kg = parseFloat(document.getElementById("input-kilos-modal").value) || 0;
       document.getElementById("input-pesos-carnitas-modal").value = Math.round(kg * PRECIO_KILO_CARNITAS);
+      actualizarPreviewKilo();
     }
 
     function recalcularDesdePesosModal() {
       const pesos = parseFloat(document.getElementById("input-pesos-carnitas-modal").value) || 0;
       document.getElementById("input-kilos-modal").value = Number((pesos / PRECIO_KILO_CARNITAS).toFixed(3));
+      actualizarPreviewKilo();
     }
 
     async function confirmarCarnitasAcumuladas() {
       const kg = parseFloat(document.getElementById("input-kilos-modal").value) || 0;
       const pesos = parseFloat(document.getElementById("input-pesos-carnitas-modal").value) || 0;
       if (kg <= 0 || pesos <= 0) { alert("Ingresa una cantidad válida."); return; }
-      await agregarItemAMesa(`5_kg_${kg}_${pesos}`, `Carnitas (${kg} Kg)`, pesos, 1, kg);
+      if (carnesKiloSeleccionadas.length === 0) {
+        await agregarItemAMesa(`5_kg_${kg}_${pesos}_sin_especificar`, `Carnitas (${kg} Kg) (s/especificar)`, pesos, 1, kg);
+      } else {
+        const ordenCanonico = [...carnesKiloSeleccionadas].sort((a, b) => CARNES_ORDEN.indexOf(a) - CARNES_ORDEN.indexOf(b));
+        const slugCarnes = ordenCanonico.map(c => c.toLowerCase()).join("_");
+        const label = `Carnitas (${kg} Kg) de ${carnesKiloSeleccionadas.map(c => c.toLowerCase()).join(" c/ ")}`;
+        await agregarItemAMesa(`5_kg_${kg}_${pesos}_${slugCarnes}`, label, pesos, 1, kg);
+      }
       cerrarModalKilo();
     }
 
