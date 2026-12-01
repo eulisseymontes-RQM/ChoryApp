@@ -601,6 +601,55 @@
     </div>
   </div>
 
+  <!-- Modal: item customization for tacos, tortas, gorditas, and drinks -->
+  <div id="modal-personalizar-item" class="fixed inset-0 bg-black/80 hidden items-center justify-center p-4 z-50" onclick="cerrarModalPersonalizarItem()">
+    <div class="bg-brand-card border border-slate-700 rounded-2xl w-full max-w-xs sm:max-w-sm p-4 space-y-3.5 shadow-2xl overflow-hidden" onclick="event.stopPropagation()">
+      <div id="pers-header-comida" class="flex justify-between items-center border-b border-slate-700 pb-2">
+        <h3 id="pers-titulo" class="font-black text-sm text-brand-accent">Personalizar Tacos</h3>
+        <button type="button" onclick="cerrarModalPersonalizarItem()" class="text-slate-400 font-bold text-lg px-1 leading-none">✕</button>
+      </div>
+
+      <div id="pers-header-refresco" class="hidden justify-end -mb-2">
+        <button type="button" onclick="cerrarModalPersonalizarItem()" class="text-slate-400 font-bold text-lg px-1 leading-none">✕</button>
+      </div>
+
+      <div class="bg-slate-900 border border-slate-800 rounded-xl px-3 py-2.5 min-h-[3.25rem] flex items-center justify-center text-center">
+        <p id="pers-preview-texto" class="font-black text-sm text-white leading-snug"></p>
+      </div>
+
+      <div id="pers-bloque-comida" class="space-y-3">
+        <div class="bg-slate-900/80 p-2.5 rounded-xl border border-slate-800 flex items-center justify-between gap-2">
+          <span class="text-xs font-bold text-slate-300">Cantidad:</span>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="ajustarCantidadPersonalizada(-1)" class="w-9 h-9 bg-slate-800 text-brand-accent font-black text-lg rounded-xl border border-slate-700 active:scale-95 flex items-center justify-center">-</button>
+            <span id="pers-cantidad-comida" class="font-black text-lg text-white w-8 text-center">1</span>
+            <button type="button" onclick="ajustarCantidadPersonalizada(1)" class="w-9 h-9 bg-slate-800 text-brand-accent font-black text-lg rounded-xl border border-slate-700 active:scale-95 flex items-center justify-center">+</button>
+          </div>
+        </div>
+
+        <div>
+          <span class="text-[10px] uppercase font-bold text-slate-400 block mb-1.5">Tipo de carne:</span>
+          <div id="pers-grid-carnes" class="grid grid-cols-2 gap-2"></div>
+        </div>
+      </div>
+
+      <div id="pers-bloque-refrescos" class="hidden">
+        <div id="pers-grid-refrescos" class="grid grid-cols-3 gap-2"></div>
+      </div>
+
+      <p id="pers-error-msg" class="hidden text-[11px] text-red-400 font-bold text-center"></p>
+
+      <div class="grid grid-cols-2 gap-2.5 pt-0.5">
+        <button type="button" onclick="cerrarModalPersonalizarItem()" class="py-2.5 bg-slate-800 text-slate-200 font-bold rounded-xl text-xs border border-slate-700 active:scale-95 transition">
+          Cancelar
+        </button>
+        <button type="button" onclick="confirmarItemPersonalizado()" class="py-2.5 bg-brand-accent text-slate-950 font-black rounded-xl text-xs shadow-lg active:scale-95 transition">
+          Agregar
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- Modal: checkout and change calculator -->
   <div id="modal-cobro" class="fixed inset-0 bg-black/80 hidden items-center justify-center p-4 z-50">
     <div class="bg-brand-card border border-slate-700 rounded-2xl w-full max-w-sm p-4 space-y-4">
@@ -763,12 +812,14 @@
         window.history.pushState({ lock: true }, "", window.location.href);
 
         const mVerificarComensales = document.getElementById("modal-verificar-comensales");
+        const mPersonalizar = document.getElementById("modal-personalizar-item");
         const mDetalle = document.getElementById("modal-detalle-orden");
         const mKilo = document.getElementById("modal-kilo");
         const mCobro = document.getElementById("modal-cobro");
         const mAdmin = document.getElementById("modal-admin-login");
 
         if (!mVerificarComensales.classList.contains("hidden")) { cerrarModalVerificarComensales(); return; }
+        if (!mPersonalizar.classList.contains("hidden")) { cerrarModalPersonalizarItem(); return; }
         if (!mAdmin.classList.contains("hidden")) { cerrarModalAdmin(); return; }
         if (!mDetalle.classList.contains("hidden")) { cerrarModalDetalleOrden(); return; }
         if (!mKilo.classList.contains("hidden")) { cerrarModalKilo(); return; }
@@ -1056,19 +1107,260 @@
       const grid = document.getElementById("grid-productos");
       grid.innerHTML = "";
       CATALOGO.forEach((p, idx) => {
-        const btn = document.createElement("button");
+        const card = document.createElement("div");
+        card.setAttribute("role", "button");
+        card.setAttribute("tabindex", "0");
         const spanClass = idx === 4 ? "col-span-2 bg-amber-500/10 border-amber-500/60" : "bg-brand-card border-slate-700";
-        btn.className = `${spanClass} border active:border-brand-accent px-3 py-2 rounded-xl flex justify-between items-center text-left shadow active:scale-95 transition`;
-        btn.onclick = () => p.tipo === "pesable" ? abrirModalKilo() : agregarItemAMesa(p.id, p.nombre, p.precio, 1);
-        btn.innerHTML = `
-          <div>
-            <span class="font-black text-xs sm:text-sm text-slate-100 block leading-tight">${p.nombre}</span>
+        card.className = `${spanClass} border active:border-brand-accent px-3 py-2 rounded-xl flex justify-between items-center gap-2 text-left shadow active:scale-95 transition cursor-pointer select-none`;
+
+        const ejecutarAccionDirecta = () => {
+          if (p.tipo === "pesable") {
+            abrirModalKilo();
+          } else {
+            agregarItemAMesa(`${p.id}_sin_especificar`, `${p.nombre} (s/especificar)`, p.precio, 1);
+          }
+        };
+
+        card.onclick = ejecutarAccionDirecta;
+        card.onkeydown = e => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            ejecutarAccionDirecta();
+          }
+        };
+
+        const botonPersonalizarHtml = p.tipo === "pesable"
+          ? ""
+          : `<button type="button" onclick="event.stopPropagation(); abrirModalPersonalizarItem(${p.id})" title="Personalizar ${p.nombre}" aria-label="Personalizar ${p.nombre}" class="w-8 h-8 rounded-lg bg-slate-800/90 border border-slate-600/80 hover:border-brand-accent active:scale-90 flex items-center justify-center text-base shadow-sm transition">📝</button>`;
+
+        card.innerHTML = `
+          <div class="min-w-0">
+            <span class="font-black text-xs sm:text-sm text-slate-100 block leading-tight truncate">${p.nombre}</span>
             <span class="font-black text-xs sm:text-sm text-brand-accent">$${p.precio.toFixed(2)} ${p.tipo === 'pesable' ? '/ Kg' : ''}</span>
           </div>
-          <span class="text-xl">${p.icono}</span>
+          <div class="flex items-center gap-1.5 shrink-0">
+            ${botonPersonalizarHtml}
+            <span class="text-xl">${p.icono}</span>
+          </div>
         `;
-        grid.appendChild(btn);
+        grid.appendChild(card);
       });
+    }
+
+    // Item customization modal state and handlers for meats and drinks
+    const CARNES_ORDEN = ["Maciza", "Cuero", "Chamorro", "Barriga", "Buche", "Costilla", "Lengua"];
+
+    const FORMAS_ITEM_COMIDA = {
+      1: { singular: "taco", plural: "tacos" },
+      2: { singular: "torta", plural: "tortas" },
+      3: { singular: "gordita", plural: "gorditas" }
+    };
+
+    const REFRESCOS_OPCIONES = [
+      { slug: "coca", nombre: "Coca", singular: "coca", plural: "cocas" },
+      { slug: "jarrito", nombre: "Jarrito", singular: "jarrito", plural: "jarritos" },
+      { slug: "boing", nombre: "Boing", singular: "boing", plural: "boings" }
+    ];
+
+    let estadoPersonalizacion = {
+      productoId: null,
+      esRefresco: false,
+      cantidadComida: 1,
+      carnesSeleccionadas: [],
+      refrescos: { coca: 0, jarrito: 0, boing: 0 }
+    };
+
+    function abrirModalPersonalizarItem(productoId) {
+      const producto = CATALOGO.find(item => item.id === productoId);
+      if (!producto || producto.tipo === "pesable") return;
+
+      const esRefresco = producto.id === 4;
+      estadoPersonalizacion = {
+        productoId: producto.id,
+        esRefresco,
+        cantidadComida: 1,
+        carnesSeleccionadas: [],
+        refrescos: { coca: 0, jarrito: 0, boing: 0 }
+      };
+
+      const errEl = document.getElementById("pers-error-msg");
+      errEl.classList.add("hidden");
+      errEl.innerText = "";
+
+      const headerComida = document.getElementById("pers-header-comida");
+      const headerRefresco = document.getElementById("pers-header-refresco");
+      const bloqueComida = document.getElementById("pers-bloque-comida");
+      const bloqueRefrescos = document.getElementById("pers-bloque-refrescos");
+
+      if (esRefresco) {
+        headerComida.classList.add("hidden");
+        headerRefresco.classList.remove("hidden");
+        headerRefresco.classList.add("flex");
+        bloqueComida.classList.add("hidden");
+        bloqueRefrescos.classList.remove("hidden");
+      } else {
+        document.getElementById("pers-titulo").innerText = `Personalizar ${producto.nombre}`;
+        headerComida.classList.remove("hidden");
+        headerRefresco.classList.add("hidden");
+        headerRefresco.classList.remove("flex");
+        bloqueComida.classList.remove("hidden");
+        bloqueRefrescos.classList.add("hidden");
+      }
+
+      renderizarModalPersonalizar();
+      document.getElementById("modal-personalizar-item").classList.replace("hidden", "flex");
+    }
+
+    function cerrarModalPersonalizarItem() {
+      document.getElementById("modal-personalizar-item").classList.replace("flex", "hidden");
+    }
+
+    function ajustarCantidadPersonalizada(delta) {
+      estadoPersonalizacion.cantidadComida = Math.max(1, estadoPersonalizacion.cantidadComida + delta);
+      renderizarModalPersonalizar();
+    }
+
+    function toggleCarnePersonalizada(carne) {
+      const lista = estadoPersonalizacion.carnesSeleccionadas;
+      const idx = lista.indexOf(carne);
+      if (idx >= 0) {
+        lista.splice(idx, 1);
+      } else {
+        lista.push(carne);
+      }
+      renderizarModalPersonalizar();
+    }
+
+    function ajustarCantidadRefresco(slug, delta) {
+      const errEl = document.getElementById("pers-error-msg");
+      errEl.classList.add("hidden");
+      errEl.innerText = "";
+      const actual = estadoPersonalizacion.refrescos[slug] || 0;
+      estadoPersonalizacion.refrescos[slug] = Math.max(0, actual + delta);
+      renderizarModalPersonalizar();
+    }
+
+    function construirTextoPreviewPersonalizacion() {
+      if (estadoPersonalizacion.esRefresco) {
+        const partes = [];
+        REFRESCOS_OPCIONES.forEach(opt => {
+          const cant = estadoPersonalizacion.refrescos[opt.slug] || 0;
+          if (cant > 0) {
+            partes.push(`${cant} ${cant === 1 ? opt.singular : opt.plural}`);
+          }
+        });
+        if (partes.length === 0) {
+          return { texto: "Selecciona tus refrescos", vacio: true };
+        }
+        return { texto: partes.join(", "), vacio: false };
+      }
+
+      const forma = FORMAS_ITEM_COMIDA[estadoPersonalizacion.productoId];
+      const qty = estadoPersonalizacion.cantidadComida;
+      const etiqueta = qty === 1 ? forma.singular : forma.plural;
+      const carnes = estadoPersonalizacion.carnesSeleccionadas;
+      if (carnes.length === 0) {
+        return { texto: `${qty} ${etiqueta} (s/especificar)`, vacio: false };
+      }
+      return {
+        texto: `${qty} ${etiqueta} de ${carnes.map(c => c.toLowerCase()).join(" c/ ")}`,
+        vacio: false
+      };
+    }
+
+    function renderizarModalPersonalizar() {
+      const previewEl = document.getElementById("pers-preview-texto");
+      const preview = construirTextoPreviewPersonalizacion();
+      previewEl.innerText = preview.texto;
+      previewEl.className = preview.vacio
+        ? "font-bold text-xs text-slate-400 italic leading-snug"
+        : "font-black text-sm text-white leading-snug";
+
+      if (estadoPersonalizacion.esRefresco) {
+        const gridRef = document.getElementById("pers-grid-refrescos");
+        gridRef.innerHTML = "";
+        REFRESCOS_OPCIONES.forEach(opt => {
+          const cant = estadoPersonalizacion.refrescos[opt.slug] || 0;
+          const activo = cant > 0;
+          const bloque = document.createElement("div");
+          bloque.setAttribute("role", "button");
+          bloque.setAttribute("tabindex", "0");
+          bloque.onclick = () => ajustarCantidadRefresco(opt.slug, 1);
+          bloque.onkeydown = e => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              ajustarCantidadRefresco(opt.slug, 1);
+            }
+          };
+          bloque.className = `rounded-xl border p-2 flex flex-col items-center justify-between gap-2 cursor-pointer select-none transition ${
+            activo
+              ? "bg-amber-500/15 border-brand-accent text-white shadow-md"
+              : "bg-slate-900 border-slate-700 text-slate-200"
+          }`;
+          bloque.innerHTML = `
+            <span class="font-black text-xs ${activo ? "text-brand-accent" : "text-slate-100"}">${opt.nombre}</span>
+            <div class="flex items-center justify-center gap-1 w-full">
+              <button type="button" onclick="event.stopPropagation(); ajustarCantidadRefresco('${opt.slug}', -1)" class="w-6 h-7 bg-slate-800 text-brand-accent font-black text-sm rounded-lg border border-slate-700 active:scale-90 flex items-center justify-center">-</button>
+              <span class="font-black text-sm w-5 text-center text-white">${cant}</span>
+              <button type="button" onclick="event.stopPropagation(); ajustarCantidadRefresco('${opt.slug}', 1)" class="w-6 h-7 bg-slate-800 text-brand-accent font-black text-sm rounded-lg border border-slate-700 active:scale-90 flex items-center justify-center">+</button>
+            </div>
+          `;
+          gridRef.appendChild(bloque);
+        });
+        return;
+      }
+
+      document.getElementById("pers-cantidad-comida").innerText = estadoPersonalizacion.cantidadComida;
+      const gridCarnes = document.getElementById("pers-grid-carnes");
+      gridCarnes.innerHTML = "";
+      CARNES_ORDEN.forEach((carne, idx) => {
+        const seleccionada = estadoPersonalizacion.carnesSeleccionadas.includes(carne);
+        const spanUltima = idx === CARNES_ORDEN.length - 1 ? "col-span-2" : "";
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.onclick = () => toggleCarnePersonalizada(carne);
+        btn.className = `${spanUltima} py-2.5 px-3 rounded-xl border text-xs transition active:scale-95 ${
+          seleccionada
+            ? "bg-brand-accent text-slate-950 border-brand-accent font-black shadow-md"
+            : "bg-slate-900 text-slate-200 border-slate-700 font-bold"
+        }`;
+        btn.innerText = carne;
+        gridCarnes.appendChild(btn);
+      });
+    }
+
+    async function confirmarItemPersonalizado() {
+      const producto = CATALOGO.find(item => item.id === estadoPersonalizacion.productoId);
+      if (!producto) return;
+
+      if (estadoPersonalizacion.esRefresco) {
+        const seleccionados = REFRESCOS_OPCIONES.filter(opt => (estadoPersonalizacion.refrescos[opt.slug] || 0) > 0);
+        if (seleccionados.length === 0) {
+          const errEl = document.getElementById("pers-error-msg");
+          errEl.innerText = "Selecciona al menos un refresco.";
+          errEl.classList.remove("hidden");
+          return;
+        }
+        for (const opt of seleccionados) {
+          const cant = estadoPersonalizacion.refrescos[opt.slug];
+          await agregarItemAMesa(`4_${opt.slug}`, `Refresco (${opt.nombre})`, producto.precio, cant);
+        }
+        cerrarModalPersonalizarItem();
+        return;
+      }
+
+      const qty = estadoPersonalizacion.cantidadComida;
+      const carnes = estadoPersonalizacion.carnesSeleccionadas;
+      if (carnes.length === 0) {
+        await agregarItemAMesa(`${producto.id}_sin_especificar`, `${producto.nombre} (s/especificar)`, producto.precio, qty);
+      } else {
+        const ordenCanonico = [...carnes].sort((a, b) => CARNES_ORDEN.indexOf(a) - CARNES_ORDEN.indexOf(b));
+        const slugCarnes = ordenCanonico.map(c => c.toLowerCase()).join("_");
+        const keyId = `${producto.id}_${slugCarnes}`;
+        const label = `${producto.nombre} de ${carnes.map(c => c.toLowerCase()).join(" c/ ")}`;
+        await agregarItemAMesa(keyId, label, producto.precio, qty);
+      }
+      cerrarModalPersonalizarItem();
     }
 
     // Weighable carnitas modal helpers (kilograms <-> MXN conversion)
