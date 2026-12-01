@@ -303,6 +303,30 @@
         </div>
       </div>
 
+      <!-- 6. Historical meat cut demand (for future ingredient procurement) -->
+      <div class="bg-brand-card p-3 rounded-xl border border-slate-700 space-y-2">
+        <div class="flex justify-between items-center gap-2">
+          <span class="text-[11px] font-black uppercase text-brand-accent">6. Demanda Histórica por Tipo de Carne</span>
+          <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-300 shrink-0">Histórico • Insumos</span>
+        </div>
+        <div class="relative w-full h-56">
+          <canvas id="canvas-carnes-historico"></canvas>
+        </div>
+        <p id="info-carnes-analitica" class="text-[10px] text-slate-400 text-right"></p>
+      </div>
+
+      <!-- 7. Historical soft drink demand by flavor -->
+      <div class="bg-brand-card p-3 rounded-xl border border-slate-700 space-y-2">
+        <div class="flex justify-between items-center gap-2">
+          <span class="text-[11px] font-black uppercase text-brand-accent">7. Demanda Histórica de Refrescos</span>
+          <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-300 shrink-0">Histórico • Sabores</span>
+        </div>
+        <div class="relative w-full h-44">
+          <canvas id="canvas-refrescos-historico"></canvas>
+        </div>
+        <p id="info-refrescos-analitica" class="text-[10px] text-slate-400 text-right"></p>
+      </div>
+
     </div>
   </main>
 
@@ -448,6 +472,30 @@
             <div class="relative w-full h-40">
               <canvas id="canvas-cont-horario-comensales"></canvas>
             </div>
+          </div>
+
+          <!-- 6. Historical meat cut demand (Admin Entradas) -->
+          <div class="bg-brand-card p-3 rounded-xl border border-slate-700 space-y-2">
+            <div class="flex justify-between items-center gap-2">
+              <span class="text-[11px] font-black uppercase text-brand-accent">6. Demanda Histórica por Tipo de Carne</span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-300 shrink-0">Histórico • Insumos</span>
+            </div>
+            <div class="relative w-full h-56">
+              <canvas id="canvas-cont-carnes-historico"></canvas>
+            </div>
+            <p id="info-carnes-contaduria" class="text-[10px] text-slate-400 text-right"></p>
+          </div>
+
+          <!-- 7. Historical soft drink demand (Admin Entradas) -->
+          <div class="bg-brand-card p-3 rounded-xl border border-slate-700 space-y-2">
+            <div class="flex justify-between items-center gap-2">
+              <span class="text-[11px] font-black uppercase text-brand-accent">7. Demanda Histórica de Refrescos</span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-300 shrink-0">Histórico • Sabores</span>
+            </div>
+            <div class="relative w-full h-44">
+              <canvas id="canvas-cont-refrescos-historico"></canvas>
+            </div>
+            <p id="info-refrescos-contaduria" class="text-[10px] text-slate-400 text-right"></p>
           </div>
         </div>
       </section>
@@ -1127,7 +1175,12 @@
           if (p.tipo === "pesable") {
             abrirModalKilo(false);
           } else {
-            agregarItemAMesa(`${p.id}_sin_especificar`, `${p.nombre} (s/especificar)`, p.precio, 1);
+            agregarItemAMesa(`${p.id}_sin_especificar`, `${p.nombre} (s/especificar)`, p.precio, 1, null, {
+              producto_base: p.nombre,
+              especificacion_estado: "SIN_ESPECIFICAR",
+              carnes: [],
+              sabor_refresco: null
+            });
           }
         };
 
@@ -1352,7 +1405,12 @@
         }
         for (const opt of seleccionados) {
           const cant = estadoPersonalizacion.refrescos[opt.slug];
-          await agregarItemAMesa(`4_${opt.slug}`, `Refresco (${opt.nombre})`, producto.precio, cant);
+          await agregarItemAMesa(`4_${opt.slug}`, `Refresco (${opt.nombre})`, producto.precio, cant, null, {
+            producto_base: "Refrescos",
+            especificacion_estado: "ESPECIFICADO",
+            carnes: [],
+            sabor_refresco: opt.nombre
+          });
         }
         cerrarModalPersonalizarItem();
         return;
@@ -1361,13 +1419,23 @@
       const qty = estadoPersonalizacion.cantidadComida;
       const carnes = estadoPersonalizacion.carnesSeleccionadas;
       if (carnes.length === 0) {
-        await agregarItemAMesa(`${producto.id}_sin_especificar`, `${producto.nombre} (s/especificar)`, producto.precio, qty);
+        await agregarItemAMesa(`${producto.id}_sin_especificar`, `${producto.nombre} (s/especificar)`, producto.precio, qty, null, {
+          producto_base: producto.nombre,
+          especificacion_estado: "SIN_ESPECIFICAR",
+          carnes: [],
+          sabor_refresco: null
+        });
       } else {
         const ordenCanonico = [...carnes].sort((a, b) => CARNES_ORDEN.indexOf(a) - CARNES_ORDEN.indexOf(b));
         const slugCarnes = ordenCanonico.map(c => c.toLowerCase()).join("_");
         const keyId = `${producto.id}_${slugCarnes}`;
         const label = `${producto.nombre} de ${carnes.map(c => c.toLowerCase()).join(" c/ ")}`;
-        await agregarItemAMesa(keyId, label, producto.precio, qty);
+        await agregarItemAMesa(keyId, label, producto.precio, qty, null, {
+          producto_base: producto.nombre,
+          especificacion_estado: "ESPECIFICADO",
+          carnes: [...carnes],
+          sabor_refresco: null
+        });
       }
       cerrarModalPersonalizarItem();
     }
@@ -1461,17 +1529,27 @@
       const pesos = parseFloat(document.getElementById("input-pesos-carnitas-modal").value) || 0;
       if (kg <= 0 || pesos <= 0) { alert("Ingresa una cantidad válida."); return; }
       if (carnesKiloSeleccionadas.length === 0) {
-        await agregarItemAMesa(`5_kg_${kg}_${pesos}_sin_especificar`, `Carnitas (${kg} Kg) (s/especificar)`, pesos, 1, kg);
+        await agregarItemAMesa(`5_kg_${kg}_${pesos}_sin_especificar`, `Carnitas (${kg} Kg) (s/especificar)`, pesos, 1, kg, {
+          producto_base: "Carnitas x Kg",
+          especificacion_estado: "SIN_ESPECIFICAR",
+          carnes: [],
+          sabor_refresco: null
+        });
       } else {
         const ordenCanonico = [...carnesKiloSeleccionadas].sort((a, b) => CARNES_ORDEN.indexOf(a) - CARNES_ORDEN.indexOf(b));
         const slugCarnes = ordenCanonico.map(c => c.toLowerCase()).join("_");
         const label = `Carnitas (${kg} Kg) de ${carnesKiloSeleccionadas.map(c => c.toLowerCase()).join(" c/ ")}`;
-        await agregarItemAMesa(`5_kg_${kg}_${pesos}_${slugCarnes}`, label, pesos, 1, kg);
+        await agregarItemAMesa(`5_kg_${kg}_${pesos}_${slugCarnes}`, label, pesos, 1, kg, {
+          producto_base: "Carnitas x Kg",
+          especificacion_estado: "ESPECIFICADO",
+          carnes: [...carnesKiloSeleccionadas],
+          sabor_refresco: null
+        });
       }
       cerrarModalKilo();
     }
 
-    async function agregarItemAMesa(keyId, nombre, precioUnitario, cantidad, pesoKg = null) {
+    async function agregarItemAMesa(keyId, nombre, precioUnitario, cantidad, pesoKg = null, meta = null) {
       const m = estadoMesas[mesaActual];
       if (!m.fecha_apertura) {
         const t = obtenerTiempoCDMX();
@@ -1481,7 +1559,17 @@
       if (m.items[keyId]) {
         m.items[keyId].cantidad += cantidad;
       } else {
-        m.items[keyId] = { item_key: keyId, nombre, precio_unitario: precioUnitario, cantidad, peso_kg_unitario: pesoKg };
+        m.items[keyId] = {
+          item_key: keyId,
+          nombre,
+          precio_unitario: precioUnitario,
+          cantidad,
+          peso_kg_unitario: pesoKg,
+          producto_base: meta?.producto_base || null,
+          especificacion_estado: meta?.especificacion_estado || null,
+          carnes: Array.isArray(meta?.carnes) ? [...meta.carnes] : [],
+          sabor_refresco: meta?.sabor_refresco || null
+        };
       }
       if (navigator.vibrate) navigator.vibrate(25);
       await persistirMesaActual();
@@ -1648,7 +1736,11 @@
         precio_unitario: i.precio_unitario,
         cantidad: i.cantidad,
         peso_kg_total: i.peso_kg_unitario ? Number((i.peso_kg_unitario * i.cantidad).toFixed(3)) : null,
-        subtotal: i.cantidad * i.precio_unitario
+        subtotal: i.cantidad * i.precio_unitario,
+        producto_base: i.producto_base || null,
+        especificacion_estado: i.especificacion_estado || null,
+        carnes: Array.isArray(i.carnes) ? i.carnes : [],
+        sabor_refresco: i.sabor_refresco || null
       }));
 
       await db.ordenes.add({
@@ -2180,6 +2272,8 @@
         inicializarSelectorHorarioComensales();
         renderizarGraficaPeriodo('SEMANAL');
         renderizarGraficaProductos();
+        renderizarGraficaCarnesHistorico();
+        renderizarGraficaRefrescosHistorico();
 
         hidratarContaduriaDesdeServidor(data);
         if (esModoAdminActivo()) {
@@ -2503,6 +2597,171 @@
       crearGraficaProductos("canvas-cont-productos-top", obtenerDatosProductos("contaduria"), "info-kilos-contaduria");
     }
 
+    function actualizarInfoCarne(infoElId, datos, idx = null) {
+      const el = document.getElementById(infoElId);
+      if (!el) return;
+      if (!datos || !datos.carnes || datos.carnes.length === 0) {
+        el.innerText = "Sin registros históricos de carnes especificados.";
+        return;
+      }
+      if (idx !== null && datos.carnes[idx]) {
+        const nombre = datos.carnes[idx];
+        const veces = datos.veces_pedido?.[idx] || 0;
+        const equiv = Number(datos.unidades_equivalentes?.[idx] || 0).toFixed(1);
+        const tacos = datos.unidades_tacos?.[idx] || 0;
+        const tortas = datos.unidades_tortas?.[idx] || 0;
+        const gorditas = datos.unidades_gorditas?.[idx] || 0;
+        const carnitasKg = datos.unidades_carnitas_kg?.[idx] || 0;
+        el.innerText = `${nombre}: ${veces} pedidos (equiv. ${equiv}) • Tacos ${tacos}, Tortas ${tortas}, Gorditas ${gorditas}, Kg ${carnitasKg}`;
+        return;
+      }
+      const sinEsp = Number(datos.sin_especificar_unidades || 0);
+      el.innerText = sinEsp > 0
+        ? `Registros previos sin especificar: ${sinEsp} uds. Toca una barra para ver el desglose.`
+        : "Toca una barra para ver el desglose por producto e insumos.";
+    }
+
+    function crearGraficaCarnesHistorico(canvasId, infoElId) {
+      const datos = datosOroCache?.grafica_carnes_historico;
+      if (!datos) {
+        actualizarInfoCarne(infoElId, null);
+        return;
+      }
+      const ctx = document.getElementById(canvasId).getContext("2d");
+      if (chartInstances[canvasId]) chartInstances[canvasId].destroy();
+
+      actualizarInfoCarne(infoElId, datos);
+
+      const paleta = ["#F59E0B", "#FB923C", "#EF4444", "#EC4899", "#A855F7", "#38BDF8", "#10B981"];
+      const colores = (datos.carnes || []).map((_, i) => paleta[i % paleta.length]);
+
+      chartInstances[canvasId] = new Chart(ctx, {
+        type: "bar",
+        data: {
+          labels: datos.carnes || [],
+          datasets: [{
+            label: "Veces pedido",
+            data: datos.veces_pedido || [],
+            backgroundColor: colores,
+            borderRadius: 5
+          }]
+        },
+        options: {
+          indexAxis: "y",
+          responsive: true,
+          maintainAspectRatio: false,
+          events: ["mousemove", "mouseout", "click", "touchstart", "touchmove"],
+          onClick: (_, elements) => {
+            if (elements && elements.length > 0) {
+              actualizarInfoCarne(infoElId, datos, elements[0].index);
+            }
+          },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: (ctxTip) => `Veces pedido: ${ctxTip.parsed.x}`,
+                afterLabel: (ctxTip) => {
+                  const i = ctxTip.dataIndex;
+                  const equiv = Number(datos.unidades_equivalentes?.[i] || 0).toFixed(1);
+                  const pct = Number(datos.porcentaje_especificados?.[i] || 0).toFixed(1);
+                  return `Equiv. insumos: ${equiv} (${pct}%)`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: { beginAtZero: true, grid: { color: "#334155" }, ticks: { color: "#94A3B8" } },
+            y: { grid: { display: false }, ticks: { color: "#F8FAFC", font: { weight: "bold", size: 11 } } }
+          }
+        }
+      });
+    }
+
+    function renderizarGraficaCarnesHistorico() {
+      crearGraficaCarnesHistorico("canvas-carnes-historico", "info-carnes-analitica");
+    }
+
+    function actualizarInfoRefresco(infoElId, datos, idx = null) {
+      const el = document.getElementById(infoElId);
+      if (!el) return;
+      if (!datos || !datos.sabores || datos.sabores.length === 0) {
+        el.innerText = "Sin registros históricos de refrescos por sabor.";
+        return;
+      }
+      if (idx !== null && datos.sabores[idx]) {
+        const sabor = datos.sabores[idx];
+        const uds = datos.unidades?.[idx] || 0;
+        const pct = Number(datos.porcentaje_especificados?.[idx] || 0).toFixed(1);
+        const ords = datos.ordenes_distintas?.[idx] || 0;
+        el.innerText = `${sabor}: ${uds} unidades (${pct}% especificados) en ${ords} cuentas`;
+        return;
+      }
+      const sinEsp = Number(datos.sin_especificar_unidades || 0);
+      el.innerText = sinEsp > 0
+        ? `Refrescos previos sin especificar: ${sinEsp} uds. Toca una barra para ver detalle.`
+        : "Toca una barra para ver participación por sabor.";
+    }
+
+    function crearGraficaRefrescosHistorico(canvasId, infoElId) {
+      const datos = datosOroCache?.grafica_refrescos_historico;
+      if (!datos) {
+        actualizarInfoRefresco(infoElId, null);
+        return;
+      }
+      const ctx = document.getElementById(canvasId).getContext("2d");
+      if (chartInstances[canvasId]) chartInstances[canvasId].destroy();
+
+      actualizarInfoRefresco(infoElId, datos);
+
+      const mapaColores = { Coca: "#EF4444", Jarrito: "#F97316", Boing: "#10B981" };
+      const colores = (datos.sabores || []).map(s => mapaColores[s] || "#38BDF8");
+
+      chartInstances[canvasId] = new Chart(ctx, {
+        type: "bar",
+        data: {
+          labels: datos.sabores || [],
+          datasets: [{
+            label: "Unidades",
+            data: datos.unidades || [],
+            backgroundColor: colores,
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          events: ["mousemove", "mouseout", "click", "touchstart", "touchmove"],
+          onClick: (_, elements) => {
+            if (elements && elements.length > 0) {
+              actualizarInfoRefresco(infoElId, datos, elements[0].index);
+            }
+          },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: (ctxTip) => `Unidades: ${ctxTip.parsed.y}`,
+                afterLabel: (ctxTip) => {
+                  const i = ctxTip.dataIndex;
+                  const pct = Number(datos.porcentaje_especificados?.[i] || 0).toFixed(1);
+                  return `Participación: ${pct}%`;
+                }
+              }
+            }
+          },
+          scales: {
+            y: { beginAtZero: true, grid: { color: "#334155" }, ticks: { color: "#94A3B8" } },
+            x: { grid: { display: false }, ticks: { color: "#F8FAFC", font: { weight: "bold", size: 11 } } }
+          }
+        }
+      });
+    }
+
+    function renderizarGraficaRefrescosHistorico() {
+      crearGraficaRefrescosHistorico("canvas-refrescos-historico", "info-refrescos-analitica");
+    }
+
     // Admin authentication & server-backed accounting (Contaduría) module
     let estadoGastosFijos = {
       sueldo_empleado: { frecuencia_unidades: 3, frecuencia_unidad_tiempo: "dias", monto: 0 },
@@ -2752,6 +3011,8 @@
       crearGraficaDiaSemana("canvas-cont-dia-semana");
       renderizarGraficaPeriodoContaduria("SEMANAL");
       poblarSelectorHorario("cont-select-dia-horario", renderizarGraficaHorarioContaduria);
+      crearGraficaCarnesHistorico("canvas-cont-carnes-historico", "info-carnes-contaduria");
+      crearGraficaRefrescosHistorico("canvas-cont-refrescos-historico", "info-refrescos-contaduria");
     }
 
     async function mostrarResumenPeriodoContaduria() {
