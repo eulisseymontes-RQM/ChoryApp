@@ -303,6 +303,30 @@
         </div>
       </div>
 
+      <!-- 6. Historical meat cut demand (for future ingredient procurement) -->
+      <div class="bg-brand-card p-3 rounded-xl border border-slate-700 space-y-2">
+        <div class="flex justify-between items-center gap-2">
+          <span class="text-[11px] font-black uppercase text-brand-accent">6. Demanda Histórica por Tipo de Carne</span>
+          <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-300 shrink-0">Histórico • Insumos</span>
+        </div>
+        <div class="relative w-full h-56">
+          <canvas id="canvas-carnes-historico"></canvas>
+        </div>
+        <p id="info-carnes-analitica" class="text-[10px] text-slate-400 text-right"></p>
+      </div>
+
+      <!-- 7. Historical soft drink demand by flavor -->
+      <div class="bg-brand-card p-3 rounded-xl border border-slate-700 space-y-2">
+        <div class="flex justify-between items-center gap-2">
+          <span class="text-[11px] font-black uppercase text-brand-accent">7. Demanda Histórica de Refrescos</span>
+          <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-300 shrink-0">Histórico • Sabores</span>
+        </div>
+        <div class="relative w-full h-44">
+          <canvas id="canvas-refrescos-historico"></canvas>
+        </div>
+        <p id="info-refrescos-analitica" class="text-[10px] text-slate-400 text-right"></p>
+      </div>
+
     </div>
   </main>
 
@@ -449,6 +473,30 @@
               <canvas id="canvas-cont-horario-comensales"></canvas>
             </div>
           </div>
+
+          <!-- 6. Historical meat cut demand (Admin Entradas) -->
+          <div class="bg-brand-card p-3 rounded-xl border border-slate-700 space-y-2">
+            <div class="flex justify-between items-center gap-2">
+              <span class="text-[11px] font-black uppercase text-brand-accent">6. Demanda Histórica por Tipo de Carne</span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-300 shrink-0">Histórico • Insumos</span>
+            </div>
+            <div class="relative w-full h-56">
+              <canvas id="canvas-cont-carnes-historico"></canvas>
+            </div>
+            <p id="info-carnes-contaduria" class="text-[10px] text-slate-400 text-right"></p>
+          </div>
+
+          <!-- 7. Historical soft drink demand (Admin Entradas) -->
+          <div class="bg-brand-card p-3 rounded-xl border border-slate-700 space-y-2">
+            <div class="flex justify-between items-center gap-2">
+              <span class="text-[11px] font-black uppercase text-brand-accent">7. Demanda Histórica de Refrescos</span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-300 shrink-0">Histórico • Sabores</span>
+            </div>
+            <div class="relative w-full h-44">
+              <canvas id="canvas-cont-refrescos-historico"></canvas>
+            </div>
+            <p id="info-refrescos-contaduria" class="text-[10px] text-slate-400 text-right"></p>
+          </div>
         </div>
       </section>
 
@@ -556,7 +604,7 @@
 
   <!-- Modal: weighable carnitas by kilogram calculator -->
   <div id="modal-kilo" class="fixed inset-0 bg-black/80 hidden items-center justify-center p-4 z-50">
-    <div class="bg-brand-card border border-slate-700 rounded-2xl w-full max-w-xs sm:max-w-sm p-4 space-y-3.5 overflow-hidden">
+    <div class="bg-brand-card border border-slate-700 rounded-2xl w-full max-w-xs sm:max-w-sm max-h-[90dvh] overflow-y-auto p-4 space-y-3.5">
       <div class="flex justify-between items-center border-b border-slate-700 pb-2">
         <div>
           <h3 class="font-black text-base text-brand-accent">Carnitas por Kilo</h3>
@@ -595,9 +643,68 @@
         <input type="number" id="input-pesos-carnitas-modal" oninput="recalcularDesdePesosModal()" class="w-28 min-w-0 bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 text-right font-black text-lg text-emerald-400 focus:outline-none focus:border-brand-accent" value="340">
       </div>
 
+      <div id="kilo-bloque-carnes" class="hidden space-y-2 border-t border-slate-700 pt-2.5">
+        <div class="bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-center">
+          <p id="kilo-preview-texto" class="font-black text-xs text-white leading-snug">1 Kg de carnitas (s/especificar)</p>
+        </div>
+        <div>
+          <span class="text-[10px] uppercase font-bold text-slate-400 block mb-1.5">Tipo de carne:</span>
+          <div id="kilo-grid-carnes" class="grid grid-cols-2 gap-1.5"></div>
+        </div>
+      </div>
+
       <button onclick="confirmarCarnitasAcumuladas()" class="w-full py-3.5 bg-brand-accent text-slate-950 font-black rounded-xl text-sm shadow-lg active:scale-95 transition">
         AGREGAR A LA CUENTA
       </button>
+    </div>
+  </div>
+
+  <!-- Modal: item customization for tacos, tortas, gorditas, and drinks -->
+  <div id="modal-personalizar-item" class="fixed inset-0 bg-black/80 hidden items-center justify-center p-4 z-50" onclick="cerrarModalPersonalizarItem()">
+    <div class="bg-brand-card border border-slate-700 rounded-2xl w-full max-w-xs sm:max-w-sm p-4 space-y-3.5 shadow-2xl overflow-hidden" onclick="event.stopPropagation()">
+      <div id="pers-header-comida" class="flex justify-between items-center border-b border-slate-700 pb-2">
+        <h3 id="pers-titulo" class="font-black text-sm text-brand-accent">Personalizar Tacos</h3>
+        <button type="button" onclick="cerrarModalPersonalizarItem()" class="text-slate-400 font-bold text-lg px-1 leading-none">✕</button>
+      </div>
+
+      <div id="pers-header-refresco" class="hidden justify-end -mb-2">
+        <button type="button" onclick="cerrarModalPersonalizarItem()" class="text-slate-400 font-bold text-lg px-1 leading-none">✕</button>
+      </div>
+
+      <div class="bg-slate-900 border border-slate-800 rounded-xl px-3 py-2.5 min-h-[3.25rem] flex items-center justify-center text-center">
+        <p id="pers-preview-texto" class="font-black text-sm text-white leading-snug"></p>
+      </div>
+
+      <div id="pers-bloque-comida" class="space-y-3">
+        <div class="bg-slate-900/80 p-2.5 rounded-xl border border-slate-800 flex items-center justify-between gap-2">
+          <span class="text-xs font-bold text-slate-300">Cantidad:</span>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="ajustarCantidadPersonalizada(-1)" class="w-9 h-9 bg-slate-800 text-brand-accent font-black text-lg rounded-xl border border-slate-700 active:scale-95 flex items-center justify-center">-</button>
+            <span id="pers-cantidad-comida" class="font-black text-lg text-white w-8 text-center">1</span>
+            <button type="button" onclick="ajustarCantidadPersonalizada(1)" class="w-9 h-9 bg-slate-800 text-brand-accent font-black text-lg rounded-xl border border-slate-700 active:scale-95 flex items-center justify-center">+</button>
+          </div>
+        </div>
+
+        <div>
+          <span class="text-[10px] uppercase font-bold text-slate-400 block mb-1.5">Tipo de carne:</span>
+          <div id="pers-grid-carnes" class="grid grid-cols-2 gap-2"></div>
+        </div>
+      </div>
+
+      <div id="pers-bloque-refrescos" class="hidden">
+        <div id="pers-grid-refrescos" class="grid grid-cols-3 gap-2"></div>
+      </div>
+
+      <p id="pers-error-msg" class="hidden text-[11px] text-red-400 font-bold text-center"></p>
+
+      <div class="grid grid-cols-2 gap-2.5 pt-0.5">
+        <button type="button" onclick="cerrarModalPersonalizarItem()" class="py-2.5 bg-slate-800 text-slate-200 font-bold rounded-xl text-xs border border-slate-700 active:scale-95 transition">
+          Cancelar
+        </button>
+        <button type="button" onclick="confirmarItemPersonalizado()" class="py-2.5 bg-brand-accent text-slate-950 font-black rounded-xl text-xs shadow-lg active:scale-95 transition">
+          Agregar
+        </button>
+      </div>
     </div>
   </div>
 
@@ -763,12 +870,14 @@
         window.history.pushState({ lock: true }, "", window.location.href);
 
         const mVerificarComensales = document.getElementById("modal-verificar-comensales");
+        const mPersonalizar = document.getElementById("modal-personalizar-item");
         const mDetalle = document.getElementById("modal-detalle-orden");
         const mKilo = document.getElementById("modal-kilo");
         const mCobro = document.getElementById("modal-cobro");
         const mAdmin = document.getElementById("modal-admin-login");
 
         if (!mVerificarComensales.classList.contains("hidden")) { cerrarModalVerificarComensales(); return; }
+        if (!mPersonalizar.classList.contains("hidden")) { cerrarModalPersonalizarItem(); return; }
         if (!mAdmin.classList.contains("hidden")) { cerrarModalAdmin(); return; }
         if (!mDetalle.classList.contains("hidden")) { cerrarModalDetalleOrden(); return; }
         if (!mKilo.classList.contains("hidden")) { cerrarModalKilo(); return; }
@@ -1056,24 +1165,291 @@
       const grid = document.getElementById("grid-productos");
       grid.innerHTML = "";
       CATALOGO.forEach((p, idx) => {
-        const btn = document.createElement("button");
+        const card = document.createElement("div");
+        card.setAttribute("role", "button");
+        card.setAttribute("tabindex", "0");
         const spanClass = idx === 4 ? "col-span-2 bg-amber-500/10 border-amber-500/60" : "bg-brand-card border-slate-700";
-        btn.className = `${spanClass} border active:border-brand-accent px-3 py-2 rounded-xl flex justify-between items-center text-left shadow active:scale-95 transition`;
-        btn.onclick = () => p.tipo === "pesable" ? abrirModalKilo() : agregarItemAMesa(p.id, p.nombre, p.precio, 1);
-        btn.innerHTML = `
-          <div>
-            <span class="font-black text-xs sm:text-sm text-slate-100 block leading-tight">${p.nombre}</span>
+        card.className = `${spanClass} border active:border-brand-accent px-3 py-2 rounded-xl flex justify-between items-center gap-2 text-left shadow active:scale-95 transition cursor-pointer select-none`;
+
+        const ejecutarAccionDirecta = () => {
+          if (p.tipo === "pesable") {
+            abrirModalKilo(false);
+          } else {
+            agregarItemAMesa(`${p.id}_sin_especificar`, `${p.nombre} (s/especificar)`, p.precio, 1, null, {
+              producto_base: p.nombre,
+              especificacion_estado: "SIN_ESPECIFICAR",
+              carnes: [],
+              sabor_refresco: null
+            });
+          }
+        };
+
+        card.onclick = ejecutarAccionDirecta;
+        card.onkeydown = e => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            ejecutarAccionDirecta();
+          }
+        };
+
+        const accionPersonalizar = p.tipo === "pesable" ? "abrirModalKilo(true)" : `abrirModalPersonalizarItem(${p.id})`;
+        const botonPersonalizarHtml = `<button type="button" onclick="event.stopPropagation(); ${accionPersonalizar}" title="Personalizar ${p.nombre}" aria-label="Personalizar ${p.nombre}" class="w-8 h-8 rounded-lg bg-slate-800/90 border border-slate-600/80 hover:border-brand-accent active:scale-90 flex items-center justify-center text-base shadow-sm transition">📝</button>`;
+
+        card.innerHTML = `
+          <div class="min-w-0">
+            <span class="font-black text-xs sm:text-sm text-slate-100 block leading-tight truncate">${p.nombre}</span>
             <span class="font-black text-xs sm:text-sm text-brand-accent">$${p.precio.toFixed(2)} ${p.tipo === 'pesable' ? '/ Kg' : ''}</span>
           </div>
-          <span class="text-xl">${p.icono}</span>
+          <div class="flex items-center gap-1.5 shrink-0">
+            ${botonPersonalizarHtml}
+            <span class="text-xl">${p.icono}</span>
+          </div>
         `;
-        grid.appendChild(btn);
+        grid.appendChild(card);
       });
     }
 
-    // Weighable carnitas modal helpers (kilograms <-> MXN conversion)
-    function abrirModalKilo() {
+    // Item customization modal state and handlers for meats and drinks
+    const CARNES_ORDEN = ["Maciza", "Cuero", "Chamorro", "Barriga", "Buche", "Costilla", "Lengua"];
+
+    const FORMAS_ITEM_COMIDA = {
+      1: { singular: "taco", plural: "tacos" },
+      2: { singular: "torta", plural: "tortas" },
+      3: { singular: "gordita", plural: "gorditas" }
+    };
+
+    const REFRESCOS_OPCIONES = [
+      { slug: "coca", nombre: "Coca", singular: "coca", plural: "cocas" },
+      { slug: "jarrito", nombre: "Jarrito", singular: "jarrito", plural: "jarritos" },
+      { slug: "boing", nombre: "Boing", singular: "boing", plural: "boings" }
+    ];
+
+    let estadoPersonalizacion = {
+      productoId: null,
+      esRefresco: false,
+      cantidadComida: 1,
+      carnesSeleccionadas: [],
+      refrescos: { coca: 0, jarrito: 0, boing: 0 }
+    };
+
+    function abrirModalPersonalizarItem(productoId) {
+      const producto = CATALOGO.find(item => item.id === productoId);
+      if (!producto || producto.tipo === "pesable") return;
+
+      const esRefresco = producto.id === 4;
+      estadoPersonalizacion = {
+        productoId: producto.id,
+        esRefresco,
+        cantidadComida: 1,
+        carnesSeleccionadas: [],
+        refrescos: { coca: 0, jarrito: 0, boing: 0 }
+      };
+
+      const errEl = document.getElementById("pers-error-msg");
+      errEl.classList.add("hidden");
+      errEl.innerText = "";
+
+      const headerComida = document.getElementById("pers-header-comida");
+      const headerRefresco = document.getElementById("pers-header-refresco");
+      const bloqueComida = document.getElementById("pers-bloque-comida");
+      const bloqueRefrescos = document.getElementById("pers-bloque-refrescos");
+
+      if (esRefresco) {
+        headerComida.classList.add("hidden");
+        headerRefresco.classList.remove("hidden");
+        headerRefresco.classList.add("flex");
+        bloqueComida.classList.add("hidden");
+        bloqueRefrescos.classList.remove("hidden");
+      } else {
+        document.getElementById("pers-titulo").innerText = `Personalizar ${producto.nombre}`;
+        headerComida.classList.remove("hidden");
+        headerRefresco.classList.add("hidden");
+        headerRefresco.classList.remove("flex");
+        bloqueComida.classList.remove("hidden");
+        bloqueRefrescos.classList.add("hidden");
+      }
+
+      renderizarModalPersonalizar();
+      document.getElementById("modal-personalizar-item").classList.replace("hidden", "flex");
+    }
+
+    function cerrarModalPersonalizarItem() {
+      document.getElementById("modal-personalizar-item").classList.replace("flex", "hidden");
+    }
+
+    function ajustarCantidadPersonalizada(delta) {
+      estadoPersonalizacion.cantidadComida = Math.max(1, estadoPersonalizacion.cantidadComida + delta);
+      renderizarModalPersonalizar();
+    }
+
+    function toggleCarnePersonalizada(carne) {
+      const lista = estadoPersonalizacion.carnesSeleccionadas;
+      const idx = lista.indexOf(carne);
+      if (idx >= 0) {
+        lista.splice(idx, 1);
+      } else {
+        lista.push(carne);
+      }
+      renderizarModalPersonalizar();
+    }
+
+    function ajustarCantidadRefresco(slug, delta) {
+      const errEl = document.getElementById("pers-error-msg");
+      errEl.classList.add("hidden");
+      errEl.innerText = "";
+      const actual = estadoPersonalizacion.refrescos[slug] || 0;
+      estadoPersonalizacion.refrescos[slug] = Math.max(0, actual + delta);
+      renderizarModalPersonalizar();
+    }
+
+    function construirTextoPreviewPersonalizacion() {
+      if (estadoPersonalizacion.esRefresco) {
+        const partes = [];
+        REFRESCOS_OPCIONES.forEach(opt => {
+          const cant = estadoPersonalizacion.refrescos[opt.slug] || 0;
+          if (cant > 0) {
+            partes.push(`${cant} ${cant === 1 ? opt.singular : opt.plural}`);
+          }
+        });
+        if (partes.length === 0) {
+          return { texto: "Selecciona tus refrescos", vacio: true };
+        }
+        return { texto: partes.join(", "), vacio: false };
+      }
+
+      const forma = FORMAS_ITEM_COMIDA[estadoPersonalizacion.productoId];
+      const qty = estadoPersonalizacion.cantidadComida;
+      const etiqueta = qty === 1 ? forma.singular : forma.plural;
+      const carnes = estadoPersonalizacion.carnesSeleccionadas;
+      if (carnes.length === 0) {
+        return { texto: `${qty} ${etiqueta} (s/especificar)`, vacio: false };
+      }
+      return {
+        texto: `${qty} ${etiqueta} de ${carnes.map(c => c.toLowerCase()).join(" c/ ")}`,
+        vacio: false
+      };
+    }
+
+    function renderizarModalPersonalizar() {
+      const previewEl = document.getElementById("pers-preview-texto");
+      const preview = construirTextoPreviewPersonalizacion();
+      previewEl.innerText = preview.texto;
+      previewEl.className = preview.vacio
+        ? "font-bold text-xs text-slate-400 italic leading-snug"
+        : "font-black text-sm text-white leading-snug";
+
+      if (estadoPersonalizacion.esRefresco) {
+        const gridRef = document.getElementById("pers-grid-refrescos");
+        gridRef.innerHTML = "";
+        REFRESCOS_OPCIONES.forEach(opt => {
+          const cant = estadoPersonalizacion.refrescos[opt.slug] || 0;
+          const activo = cant > 0;
+          const bloque = document.createElement("div");
+          bloque.setAttribute("role", "button");
+          bloque.setAttribute("tabindex", "0");
+          bloque.onclick = () => ajustarCantidadRefresco(opt.slug, 1);
+          bloque.onkeydown = e => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              ajustarCantidadRefresco(opt.slug, 1);
+            }
+          };
+          bloque.className = `rounded-xl border p-2 flex flex-col items-center justify-between gap-2 cursor-pointer select-none transition ${
+            activo
+              ? "bg-amber-500/15 border-brand-accent text-white shadow-md"
+              : "bg-slate-900 border-slate-700 text-slate-200"
+          }`;
+          bloque.innerHTML = `
+            <span class="font-black text-xs ${activo ? "text-brand-accent" : "text-slate-100"}">${opt.nombre}</span>
+            <div class="flex items-center justify-center gap-1 w-full">
+              <button type="button" onclick="event.stopPropagation(); ajustarCantidadRefresco('${opt.slug}', -1)" class="w-6 h-7 bg-slate-800 text-brand-accent font-black text-sm rounded-lg border border-slate-700 active:scale-90 flex items-center justify-center">-</button>
+              <span class="font-black text-sm w-5 text-center text-white">${cant}</span>
+              <button type="button" onclick="event.stopPropagation(); ajustarCantidadRefresco('${opt.slug}', 1)" class="w-6 h-7 bg-slate-800 text-brand-accent font-black text-sm rounded-lg border border-slate-700 active:scale-90 flex items-center justify-center">+</button>
+            </div>
+          `;
+          gridRef.appendChild(bloque);
+        });
+        return;
+      }
+
+      document.getElementById("pers-cantidad-comida").innerText = estadoPersonalizacion.cantidadComida;
+      const gridCarnes = document.getElementById("pers-grid-carnes");
+      gridCarnes.innerHTML = "";
+      CARNES_ORDEN.forEach((carne, idx) => {
+        const seleccionada = estadoPersonalizacion.carnesSeleccionadas.includes(carne);
+        const spanUltima = idx === CARNES_ORDEN.length - 1 ? "col-span-2" : "";
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.onclick = () => toggleCarnePersonalizada(carne);
+        btn.className = `${spanUltima} py-2.5 px-3 rounded-xl border text-xs transition active:scale-95 ${
+          seleccionada
+            ? "bg-brand-accent text-slate-950 border-brand-accent font-black shadow-md"
+            : "bg-slate-900 text-slate-200 border-slate-700 font-bold"
+        }`;
+        btn.innerText = carne;
+        gridCarnes.appendChild(btn);
+      });
+    }
+
+    async function confirmarItemPersonalizado() {
+      const producto = CATALOGO.find(item => item.id === estadoPersonalizacion.productoId);
+      if (!producto) return;
+
+      if (estadoPersonalizacion.esRefresco) {
+        const seleccionados = REFRESCOS_OPCIONES.filter(opt => (estadoPersonalizacion.refrescos[opt.slug] || 0) > 0);
+        if (seleccionados.length === 0) {
+          const errEl = document.getElementById("pers-error-msg");
+          errEl.innerText = "Selecciona al menos un refresco.";
+          errEl.classList.remove("hidden");
+          return;
+        }
+        for (const opt of seleccionados) {
+          const cant = estadoPersonalizacion.refrescos[opt.slug];
+          await agregarItemAMesa(`4_${opt.slug}`, `Refresco (${opt.nombre})`, producto.precio, cant, null, {
+            producto_base: "Refrescos",
+            especificacion_estado: "ESPECIFICADO",
+            carnes: [],
+            sabor_refresco: opt.nombre
+          });
+        }
+        cerrarModalPersonalizarItem();
+        return;
+      }
+
+      const qty = estadoPersonalizacion.cantidadComida;
+      const carnes = estadoPersonalizacion.carnesSeleccionadas;
+      if (carnes.length === 0) {
+        await agregarItemAMesa(`${producto.id}_sin_especificar`, `${producto.nombre} (s/especificar)`, producto.precio, qty, null, {
+          producto_base: producto.nombre,
+          especificacion_estado: "SIN_ESPECIFICAR",
+          carnes: [],
+          sabor_refresco: null
+        });
+      } else {
+        const ordenCanonico = [...carnes].sort((a, b) => CARNES_ORDEN.indexOf(a) - CARNES_ORDEN.indexOf(b));
+        const slugCarnes = ordenCanonico.map(c => c.toLowerCase()).join("_");
+        const keyId = `${producto.id}_${slugCarnes}`;
+        const label = `${producto.nombre} de ${carnes.map(c => c.toLowerCase()).join(" c/ ")}`;
+        await agregarItemAMesa(keyId, label, producto.precio, qty, null, {
+          producto_base: producto.nombre,
+          especificacion_estado: "ESPECIFICADO",
+          carnes: [...carnes],
+          sabor_refresco: null
+        });
+      }
+      cerrarModalPersonalizarItem();
+    }
+
+    // Weighable carnitas modal helpers (kilograms <-> MXN conversion) and optional meat cuts
+    let modoCarnesKiloActivo = false;
+    let carnesKiloSeleccionadas = [];
+
+    function abrirModalKilo(conCarnes = false) {
+      modoCarnesKiloActivo = Boolean(conCarnes);
+      carnesKiloSeleccionadas = [];
+      document.getElementById("kilo-bloque-carnes").classList.toggle("hidden", !modoCarnesKiloActivo);
       setearKilosModal(1);
+      renderizarCarnesKilo();
       document.getElementById("modal-kilo").classList.replace("hidden", "flex");
     }
 
@@ -1081,10 +1457,54 @@
       document.getElementById("modal-kilo").classList.replace("flex", "hidden");
     }
 
+    function toggleCarneKilo(carne) {
+      const idx = carnesKiloSeleccionadas.indexOf(carne);
+      if (idx >= 0) {
+        carnesKiloSeleccionadas.splice(idx, 1);
+      } else {
+        carnesKiloSeleccionadas.push(carne);
+      }
+      renderizarCarnesKilo();
+    }
+
+    function actualizarPreviewKilo() {
+      const previewEl = document.getElementById("kilo-preview-texto");
+      if (!previewEl) return;
+      const kg = parseFloat(document.getElementById("input-kilos-modal").value) || 0;
+      const kgTexto = `${kg} Kg de carnitas`;
+      if (carnesKiloSeleccionadas.length === 0) {
+        previewEl.innerText = `${kgTexto} (s/especificar)`;
+      } else {
+        previewEl.innerText = `${kgTexto} de ${carnesKiloSeleccionadas.map(c => c.toLowerCase()).join(" c/ ")}`;
+      }
+    }
+
+    function renderizarCarnesKilo() {
+      actualizarPreviewKilo();
+      const gridCarnes = document.getElementById("kilo-grid-carnes");
+      if (!gridCarnes) return;
+      gridCarnes.innerHTML = "";
+      CARNES_ORDEN.forEach((carne, idx) => {
+        const seleccionada = carnesKiloSeleccionadas.includes(carne);
+        const spanUltima = idx === CARNES_ORDEN.length - 1 ? "col-span-2" : "";
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.onclick = () => toggleCarneKilo(carne);
+        btn.className = `${spanUltima} py-2 px-2.5 rounded-xl border text-xs transition active:scale-95 ${
+          seleccionada
+            ? "bg-brand-accent text-slate-950 border-brand-accent font-black shadow-md"
+            : "bg-slate-900 text-slate-200 border-slate-700 font-bold"
+        }`;
+        btn.innerText = carne;
+        gridCarnes.appendChild(btn);
+      });
+    }
+
     function setearKilosModal(kg) {
       const limpio = Math.max(0, Number(kg.toFixed(3)));
       document.getElementById("input-kilos-modal").value = limpio;
       document.getElementById("input-pesos-carnitas-modal").value = Math.round(limpio * PRECIO_KILO_CARNITAS);
+      actualizarPreviewKilo();
     }
 
     function sumarKilosModal(deltaKg) {
@@ -1095,22 +1515,41 @@
     function recalcularDesdeKilosModal() {
       const kg = parseFloat(document.getElementById("input-kilos-modal").value) || 0;
       document.getElementById("input-pesos-carnitas-modal").value = Math.round(kg * PRECIO_KILO_CARNITAS);
+      actualizarPreviewKilo();
     }
 
     function recalcularDesdePesosModal() {
       const pesos = parseFloat(document.getElementById("input-pesos-carnitas-modal").value) || 0;
       document.getElementById("input-kilos-modal").value = Number((pesos / PRECIO_KILO_CARNITAS).toFixed(3));
+      actualizarPreviewKilo();
     }
 
     async function confirmarCarnitasAcumuladas() {
       const kg = parseFloat(document.getElementById("input-kilos-modal").value) || 0;
       const pesos = parseFloat(document.getElementById("input-pesos-carnitas-modal").value) || 0;
       if (kg <= 0 || pesos <= 0) { alert("Ingresa una cantidad válida."); return; }
-      await agregarItemAMesa(`5_kg_${kg}_${pesos}`, `Carnitas (${kg} Kg)`, pesos, 1, kg);
+      if (carnesKiloSeleccionadas.length === 0) {
+        await agregarItemAMesa(`5_kg_${kg}_${pesos}_sin_especificar`, `Carnitas (${kg} Kg) (s/especificar)`, pesos, 1, kg, {
+          producto_base: "Carnitas x Kg",
+          especificacion_estado: "SIN_ESPECIFICAR",
+          carnes: [],
+          sabor_refresco: null
+        });
+      } else {
+        const ordenCanonico = [...carnesKiloSeleccionadas].sort((a, b) => CARNES_ORDEN.indexOf(a) - CARNES_ORDEN.indexOf(b));
+        const slugCarnes = ordenCanonico.map(c => c.toLowerCase()).join("_");
+        const label = `Carnitas (${kg} Kg) de ${carnesKiloSeleccionadas.map(c => c.toLowerCase()).join(" c/ ")}`;
+        await agregarItemAMesa(`5_kg_${kg}_${pesos}_${slugCarnes}`, label, pesos, 1, kg, {
+          producto_base: "Carnitas x Kg",
+          especificacion_estado: "ESPECIFICADO",
+          carnes: [...carnesKiloSeleccionadas],
+          sabor_refresco: null
+        });
+      }
       cerrarModalKilo();
     }
 
-    async function agregarItemAMesa(keyId, nombre, precioUnitario, cantidad, pesoKg = null) {
+    async function agregarItemAMesa(keyId, nombre, precioUnitario, cantidad, pesoKg = null, meta = null) {
       const m = estadoMesas[mesaActual];
       if (!m.fecha_apertura) {
         const t = obtenerTiempoCDMX();
@@ -1120,7 +1559,17 @@
       if (m.items[keyId]) {
         m.items[keyId].cantidad += cantidad;
       } else {
-        m.items[keyId] = { item_key: keyId, nombre, precio_unitario: precioUnitario, cantidad, peso_kg_unitario: pesoKg };
+        m.items[keyId] = {
+          item_key: keyId,
+          nombre,
+          precio_unitario: precioUnitario,
+          cantidad,
+          peso_kg_unitario: pesoKg,
+          producto_base: meta?.producto_base || null,
+          especificacion_estado: meta?.especificacion_estado || null,
+          carnes: Array.isArray(meta?.carnes) ? [...meta.carnes] : [],
+          sabor_refresco: meta?.sabor_refresco || null
+        };
       }
       if (navigator.vibrate) navigator.vibrate(25);
       await persistirMesaActual();
@@ -1287,7 +1736,11 @@
         precio_unitario: i.precio_unitario,
         cantidad: i.cantidad,
         peso_kg_total: i.peso_kg_unitario ? Number((i.peso_kg_unitario * i.cantidad).toFixed(3)) : null,
-        subtotal: i.cantidad * i.precio_unitario
+        subtotal: i.cantidad * i.precio_unitario,
+        producto_base: i.producto_base || null,
+        especificacion_estado: i.especificacion_estado || null,
+        carnes: Array.isArray(i.carnes) ? i.carnes : [],
+        sabor_refresco: i.sabor_refresco || null
       }));
 
       await db.ordenes.add({
@@ -1819,6 +2272,8 @@
         inicializarSelectorHorarioComensales();
         renderizarGraficaPeriodo('SEMANAL');
         renderizarGraficaProductos();
+        renderizarGraficaCarnesHistorico();
+        renderizarGraficaRefrescosHistorico();
 
         hidratarContaduriaDesdeServidor(data);
         if (esModoAdminActivo()) {
@@ -2142,6 +2597,171 @@
       crearGraficaProductos("canvas-cont-productos-top", obtenerDatosProductos("contaduria"), "info-kilos-contaduria");
     }
 
+    function actualizarInfoCarne(infoElId, datos, idx = null) {
+      const el = document.getElementById(infoElId);
+      if (!el) return;
+      if (!datos || !datos.carnes || datos.carnes.length === 0) {
+        el.innerText = "Sin registros históricos de carnes especificados.";
+        return;
+      }
+      if (idx !== null && datos.carnes[idx]) {
+        const nombre = datos.carnes[idx];
+        const veces = datos.veces_pedido?.[idx] || 0;
+        const equiv = Number(datos.unidades_equivalentes?.[idx] || 0).toFixed(1);
+        const tacos = datos.unidades_tacos?.[idx] || 0;
+        const tortas = datos.unidades_tortas?.[idx] || 0;
+        const gorditas = datos.unidades_gorditas?.[idx] || 0;
+        const carnitasKg = datos.unidades_carnitas_kg?.[idx] || 0;
+        el.innerText = `${nombre}: ${veces} pedidos (equiv. ${equiv}) • Tacos ${tacos}, Tortas ${tortas}, Gorditas ${gorditas}, Kg ${carnitasKg}`;
+        return;
+      }
+      const sinEsp = Number(datos.sin_especificar_unidades || 0);
+      el.innerText = sinEsp > 0
+        ? `Registros previos sin especificar: ${sinEsp} uds. Toca una barra para ver el desglose.`
+        : "Toca una barra para ver el desglose por producto e insumos.";
+    }
+
+    function crearGraficaCarnesHistorico(canvasId, infoElId) {
+      const datos = datosOroCache?.grafica_carnes_historico;
+      if (!datos) {
+        actualizarInfoCarne(infoElId, null);
+        return;
+      }
+      const ctx = document.getElementById(canvasId).getContext("2d");
+      if (chartInstances[canvasId]) chartInstances[canvasId].destroy();
+
+      actualizarInfoCarne(infoElId, datos);
+
+      const paleta = ["#F59E0B", "#FB923C", "#EF4444", "#EC4899", "#A855F7", "#38BDF8", "#10B981"];
+      const colores = (datos.carnes || []).map((_, i) => paleta[i % paleta.length]);
+
+      chartInstances[canvasId] = new Chart(ctx, {
+        type: "bar",
+        data: {
+          labels: datos.carnes || [],
+          datasets: [{
+            label: "Veces pedido",
+            data: datos.veces_pedido || [],
+            backgroundColor: colores,
+            borderRadius: 5
+          }]
+        },
+        options: {
+          indexAxis: "y",
+          responsive: true,
+          maintainAspectRatio: false,
+          events: ["mousemove", "mouseout", "click", "touchstart", "touchmove"],
+          onClick: (_, elements) => {
+            if (elements && elements.length > 0) {
+              actualizarInfoCarne(infoElId, datos, elements[0].index);
+            }
+          },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: (ctxTip) => `Veces pedido: ${ctxTip.parsed.x}`,
+                afterLabel: (ctxTip) => {
+                  const i = ctxTip.dataIndex;
+                  const equiv = Number(datos.unidades_equivalentes?.[i] || 0).toFixed(1);
+                  const pct = Number(datos.porcentaje_especificados?.[i] || 0).toFixed(1);
+                  return `Equiv. insumos: ${equiv} (${pct}%)`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: { beginAtZero: true, grid: { color: "#334155" }, ticks: { color: "#94A3B8" } },
+            y: { grid: { display: false }, ticks: { color: "#F8FAFC", font: { weight: "bold", size: 11 } } }
+          }
+        }
+      });
+    }
+
+    function renderizarGraficaCarnesHistorico() {
+      crearGraficaCarnesHistorico("canvas-carnes-historico", "info-carnes-analitica");
+    }
+
+    function actualizarInfoRefresco(infoElId, datos, idx = null) {
+      const el = document.getElementById(infoElId);
+      if (!el) return;
+      if (!datos || !datos.sabores || datos.sabores.length === 0) {
+        el.innerText = "Sin registros históricos de refrescos por sabor.";
+        return;
+      }
+      if (idx !== null && datos.sabores[idx]) {
+        const sabor = datos.sabores[idx];
+        const uds = datos.unidades?.[idx] || 0;
+        const pct = Number(datos.porcentaje_especificados?.[idx] || 0).toFixed(1);
+        const ords = datos.ordenes_distintas?.[idx] || 0;
+        el.innerText = `${sabor}: ${uds} unidades (${pct}% especificados) en ${ords} cuentas`;
+        return;
+      }
+      const sinEsp = Number(datos.sin_especificar_unidades || 0);
+      el.innerText = sinEsp > 0
+        ? `Refrescos previos sin especificar: ${sinEsp} uds. Toca una barra para ver detalle.`
+        : "Toca una barra para ver participación por sabor.";
+    }
+
+    function crearGraficaRefrescosHistorico(canvasId, infoElId) {
+      const datos = datosOroCache?.grafica_refrescos_historico;
+      if (!datos) {
+        actualizarInfoRefresco(infoElId, null);
+        return;
+      }
+      const ctx = document.getElementById(canvasId).getContext("2d");
+      if (chartInstances[canvasId]) chartInstances[canvasId].destroy();
+
+      actualizarInfoRefresco(infoElId, datos);
+
+      const mapaColores = { Coca: "#EF4444", Jarrito: "#F97316", Boing: "#10B981" };
+      const colores = (datos.sabores || []).map(s => mapaColores[s] || "#38BDF8");
+
+      chartInstances[canvasId] = new Chart(ctx, {
+        type: "bar",
+        data: {
+          labels: datos.sabores || [],
+          datasets: [{
+            label: "Unidades",
+            data: datos.unidades || [],
+            backgroundColor: colores,
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          events: ["mousemove", "mouseout", "click", "touchstart", "touchmove"],
+          onClick: (_, elements) => {
+            if (elements && elements.length > 0) {
+              actualizarInfoRefresco(infoElId, datos, elements[0].index);
+            }
+          },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: (ctxTip) => `Unidades: ${ctxTip.parsed.y}`,
+                afterLabel: (ctxTip) => {
+                  const i = ctxTip.dataIndex;
+                  const pct = Number(datos.porcentaje_especificados?.[i] || 0).toFixed(1);
+                  return `Participación: ${pct}%`;
+                }
+              }
+            }
+          },
+          scales: {
+            y: { beginAtZero: true, grid: { color: "#334155" }, ticks: { color: "#94A3B8" } },
+            x: { grid: { display: false }, ticks: { color: "#F8FAFC", font: { weight: "bold", size: 11 } } }
+          }
+        }
+      });
+    }
+
+    function renderizarGraficaRefrescosHistorico() {
+      crearGraficaRefrescosHistorico("canvas-refrescos-historico", "info-refrescos-analitica");
+    }
+
     // Admin authentication & server-backed accounting (Contaduría) module
     let estadoGastosFijos = {
       sueldo_empleado: { frecuencia_unidades: 3, frecuencia_unidad_tiempo: "dias", monto: 0 },
@@ -2391,6 +3011,8 @@
       crearGraficaDiaSemana("canvas-cont-dia-semana");
       renderizarGraficaPeriodoContaduria("SEMANAL");
       poblarSelectorHorario("cont-select-dia-horario", renderizarGraficaHorarioContaduria);
+      crearGraficaCarnesHistorico("canvas-cont-carnes-historico", "info-carnes-contaduria");
+      crearGraficaRefrescosHistorico("canvas-cont-refrescos-historico", "info-refrescos-contaduria");
     }
 
     async function mostrarResumenPeriodoContaduria() {
